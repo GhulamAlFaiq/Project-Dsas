@@ -968,3 +968,105 @@ mod tests {
         assert!((r.nsm + 20.0).abs() < 1e-6 && (r.lrr.unwrap().slope + 10.0).abs() < 1e-6);
     }
 }
+
+/// Bandingkan statistik DSAS asli (shapefile transek hasil DSAS, berisi kolom NSM/EPR/LRR/...)
+/// dengan hasil aplikasi: transek dicocokkan lewat titik awal terdekat (≤ `max_dist_m`).
+pub fn compare_dsas(p: &Project, dsas_shp: &std::path::Path, max_dist_m: f64) -> anyhow::Result<Table> {
+    let transects: Vec<Transect> = serde_json::from_str(&std::fs::read_to_string(p.out.join("dsas").join("transek.json"))?)?;
+    let app = Table::read_json(&p.out.join("state").join("table_07_transek_laju.json"))?;
+    let col = |n: &str| app.columns.iter().position(|c| c == n);
+    let (geoms, attrs) = crate::shp::read(dsas_shp)?;
+    anyhow::ensure!(!geoms.is_empty(), "shapefile DSAS kosong");
+    let stats = [("NSM", "NSM_m"), ("EPR", "EPR_m_th"), ("LRR", "LRR_m_th"), ("WLR", "WLR_m_th"), ("SCE", "SCE_m")];
+    let find_attr = |a: &std::collections::BTreeMap<String, String>, key: &str| -> Option<f64> {
+        a.iter().find(|(k, _)| k.eq_ignore_ascii_case(key)).and_then(|(_, v)| v.parse::<f64>().ok())
+    };
+    // indeks grid titik awal transek aplikasi
+    let cell = 100.0;
+    let mut grid: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
+    for (i, t) in transects.iter().enumerate() {
+        grid.entry(((t.origin[0] / cell).floor() as i64, (t.origin[1] / cell).floor() as i64)).or_default().push(i);
+    }
+    let mut pairs: Vec<Vec<(f64, f64)>> = vec![Vec::new(); stats.len()];
+    let mut detail = Vec::new();
+    for (g, a) in geoms.iter().zip(&attrs) {
+        if g.is_empty() {
+            continue;
+        }
+        // titik awal transek DSAS = ujung yang paling dekat dengan transek aplikasi
+        let mut best: Option<(f64, usize)> = None;
+        for q in [g[0], *g.last().unwrap()] {
+            let (cx, cy) = ((q[0] / cell).floor() as i64, (q[1] / cell).floor() as i64);
+            for dx in -1..=1 {
+                for dy in -1..=1 {
+                    for &i in grid.get(&(cx + dx, cy + dy)).map(|v| v.as_slice()).unwrap_or(&[]) {
+                        let d = norm(sub(transects[i].origin, q));
+                        if best.is_none_or(|b| d < b.0) {
+                            best = Some((d, i));
+                        }
+                    }
+                }
+            }
+        }
+        let Some((d, i)) = best.filter(|b| b.0 <= max_dist_m) else { continue };
+        if transects[i].crossing {
+            continue;
+        }
+        let row = &app.rows[i];
+        let mut line = vec![Cell::from(find_attr(a, "TransectID").or(find_attr(a, "TransOrder"))), transects[i].id.into(), d.into()];
+        for (k, (ds, ap)) in stats.iter().enumerate() {
+            let dv = find_attr(a, ds);
+            let av = col(ap).and_then(|c| match &row[c] {
+                Cell::Num(v) => Some(*v),
+                Cell::Int(v) => Some(*v as f64),
+                _ => None,
+            });
+            if let (Some(x), Some(y)) = (dv, av) {
+                pairs[k].push((x, y));
+            }
+            line.push(dv.into());
+            line.push(av.into());
+        }
+        detail.push(line);
+    }
+    let mut t = Table::new(
+        "11_banding_dsas",
+        "Perbandingan statistik DSAS asli vs aplikasi (transek dicocokkan lewat titik awal)",
+        &[("statistik", 0), ("jumlah_pasangan", 0), ("rata_DSAS", 3), ("rata_aplikasi", 3), ("bias_aplikasi_minus_DSAS", 3), ("RMSE", 3), ("korelasi_r", 3)],
+    );
+    for (k, (ds, _)) in stats.iter().enumerate() {
+        let v = &pairs[k];
+        if v.is_empty() {
+            t.push(vec![(*ds).into(), 0usize.into(), Cell::Empty, Cell::Empty, Cell::Empty, Cell::Empty, Cell::Empty]);
+            continue;
+        }
+        let n = v.len() as f64;
+        let mx = v.iter().map(|p| p.0).sum::<f64>() / n;
+        let my = v.iter().map(|p| p.1).sum::<f64>() / n;
+        let bias = my - mx;
+        let rmse = (v.iter().map(|p| (p.1 - p.0).powi(2)).sum::<f64>() / n).sqrt();
+        let sxy: f64 = v.iter().map(|p| (p.0 - mx) * (p.1 - my)).sum();
+        let sxx: f64 = v.iter().map(|p| (p.0 - mx).powi(2)).sum();
+        let syy: f64 = v.iter().map(|p| (p.1 - my).powi(2)).sum();
+        let r = if sxx > 0.0 && syy > 0.0 { sxy / (sxx * syy).sqrt() } else { f64::NAN };
+        t.push(vec![(*ds).into(), v.len().into(), mx.into(), my.into(), bias.into(), rmse.into(), r.into()]);
+    }
+    t.notes.push(format!("Sumber DSAS: {} ({} transek dibaca, {} cocok ≤ {} m).", dsas_shp.display(), geoms.len(), detail.len(), max_dist_m));
+    t.notes.push("Agar sebanding, jalankan DSAS dengan baseline output/dsas/baseline.shp, jarak transek dan opsi perpotongan yang sama.".into());
+    let mut cols: Vec<(String, usize)> = vec![("transect_DSAS".into(), 0), ("transect_aplikasi".into(), 0), ("jarak_titik_awal_m".into(), 1)];
+    for (ds, _) in &stats {
+        cols.push((format!("{ds}_DSAS"), 3));
+        cols.push((format!("{ds}_aplikasi"), 3));
+    }
+    let cref: Vec<(&str, usize)> = cols.iter().map(|(a, b)| (a.as_str(), *b)).collect();
+    let mut td = Table::new("11a_banding_dsas_transek", "Perbandingan per transek DSAS vs aplikasi", &cref);
+    for l in detail {
+        td.push(l);
+    }
+    p.save_table(&t)?;
+    p.save_table(&td)?;
+    let mut log = p.load_log();
+    log.source("banding_dsas", "Shapefile transek hasil DSAS (diekspor user)", &dsas_shp.display().to_string());
+    p.save_log(&log)?;
+    Ok(t)
+}

@@ -539,7 +539,7 @@ impl Project {
         for n in [
             "01_pasut_jam", "01b_banding_pasut", "02_rata_tahunan", "03_citra_lolos_sortir", "03a_katalog_semua", "04_pasut_saat_akuisisi",
             "05a_citra_terpilih_per_tahun", "05_ndwi_otsu", "06_garis_pantai", "07_transek_laju", "07a_jarak_transek", "08_ringkasan_laju",
-            "08a_ringkasan_per_km", "08b_kelas_laju", "08c_transek_ekstrem", "09_hindcast", "09a_hindcast_transek", "10_prediksi_transek", "10a_ringkasan_prediksi",
+            "08a_ringkasan_per_km", "08b_kelas_laju", "08c_transek_ekstrem", "09_hindcast", "09a_hindcast_transek", "10_prediksi_transek", "10a_ringkasan_prediksi", "11_banding_dsas", "11a_banding_dsas_transek",
         ] {
             if let Ok(t) = Table::read_json(&self.state(&format!("table_{n}.json"))) {
                 tables.push(t);

@@ -44,6 +44,13 @@ enum Cmd {
     Dsas,
     /// Alur pengolahan final: select -> water -> shoreline -> dsas -> export
     Final,
+    /// Bandingkan shapefile transek hasil DSAS asli dengan statistik aplikasi (tabel 11)
+    BandingDsas {
+        /// path shapefile transek DSAS (tanpa/dengan .shp)
+        shp: PathBuf,
+        #[arg(long, default_value_t = 30.0)]
+        jarak_maks: f64,
+    },
     /// Ekspor semua tabel ke CSV + Excel
     Export,
     /// Tampilkan tabel tersimpan
@@ -164,6 +171,7 @@ fn main() -> anyhow::Result<()> {
             }
             println!("\nEkspor: {}", p.export()?.display());
         }
+        Cmd::BandingDsas { shp, jarak_maks } => print_table(&shoreline_core::dsas::compare_dsas(&p, &shp.with_extension(""), jarak_maks)?, 20),
         Cmd::Export => println!("{}", p.export()?.display()),
         Cmd::Show { name, rows } => {
             let path = p.out.join("state").join(format!("table_{name}.json"));

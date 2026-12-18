@@ -255,3 +255,69 @@ mod tests {
         assert_eq!(dbf.len(), hl + 2 * rl + 1);
     }
 }
+
+/// Baca shapefile PolyLine/Point sederhana + DBF (untuk membaca hasil DSAS).
+/// Mengembalikan (titik-titik tiap fitur, atribut tiap fitur sebagai teks).
+pub fn read(base: &Path) -> anyhow::Result<(Vec<Vec<[f64; 2]>>, Vec<std::collections::BTreeMap<String, String>>)> {
+    let shp = std::fs::read(base.with_extension("shp"))?;
+    anyhow::ensure!(shp.len() >= 100 && i32::from_be_bytes(shp[0..4].try_into()?) == 9994, "bukan file .shp");
+    let mut geoms = Vec::new();
+    let mut off = 100usize;
+    while off + 8 <= shp.len() {
+        let len = i32::from_be_bytes(shp[off + 4..off + 8].try_into()?) as usize * 2;
+        let rec = &shp[off + 8..(off + 8 + len).min(shp.len())];
+        let t = i32::from_le_bytes(rec[0..4].try_into()?);
+        let rd = |i: usize| -> f64 { f64::from_le_bytes(rec[i..i + 8].try_into().unwrap()) };
+        let pts = match t {
+            1 | 11 | 21 => vec![[rd(4), rd(12)]],
+            3 | 13 | 23 | 5 | 15 | 25 => {
+                let np = i32::from_le_bytes(rec[40..44].try_into()?) as usize;
+                let nparts = i32::from_le_bytes(rec[36..40].try_into()?) as usize;
+                let base = 44 + 4 * nparts;
+                (0..np).map(|k| [rd(base + 16 * k), rd(base + 16 * k + 8)]).collect()
+            }
+            _ => Vec::new(),
+        };
+        geoms.push(pts);
+        off += 8 + len;
+    }
+    let dbf = std::fs::read(base.with_extension("dbf"))?;
+    let n = u32::from_le_bytes(dbf[4..8].try_into()?) as usize;
+    let hl = u16::from_le_bytes(dbf[8..10].try_into()?) as usize;
+    let rl = u16::from_le_bytes(dbf[10..12].try_into()?) as usize;
+    let mut fields = Vec::new();
+    let mut p = 32;
+    while p + 32 <= hl && dbf[p] != 0x0D {
+        let name = String::from_utf8_lossy(&dbf[p..p + 11]).trim_end_matches('\0').trim().to_string();
+        fields.push((name, dbf[p + 16] as usize));
+        p += 32;
+    }
+    let mut attrs = Vec::new();
+    for r in 0..n {
+        let mut o = hl + r * rl + 1;
+        let mut m = std::collections::BTreeMap::new();
+        for (name, w) in &fields {
+            let end = (o + w).min(dbf.len());
+            m.insert(name.clone(), String::from_utf8_lossy(&dbf[o.min(end)..end]).trim().to_string());
+            o += w;
+        }
+        attrs.push(m);
+    }
+    Ok((geoms, attrs))
+}
+
+#[cfg(test)]
+mod read_tests {
+    use super::*;
+    #[test]
+    fn roundtrip() {
+        let dir = std::env::temp_dir().join("shp_rt_shoreline");
+        let mut l = Layer::new(vec![Field::Num("TransectID".into(), 8, 0), Field::Num("LRR".into(), 10, 3)]);
+        l.push(Geom::Line(vec![vec![[1.0, 2.0], [3.0, 4.0]]]), vec![7i64.into(), (-1.25).into()]);
+        l.write(&dir.join("rt"), 32749).unwrap();
+        let (g, a) = read(&dir.join("rt")).unwrap();
+        assert_eq!(g[0], vec![[1.0, 2.0], [3.0, 4.0]]);
+        assert_eq!(a[0]["TransectID"], "7");
+        assert_eq!(a[0]["LRR"], "-1.250");
+    }
+}
