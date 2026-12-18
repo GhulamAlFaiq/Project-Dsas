@@ -146,16 +146,16 @@ pub fn run(p: &Project) -> anyhow::Result<Table> {
         "Hasil NDWI + Otsu per citra yang disetujui",
         &[("id_citra", 0), ("tanggal_utc", 0), ("ambang_otsu", 4), ("piksel_air", 0), ("piksel_darat", 0), ("piksel_dimasker", 0), ("folder", 0)],
     );
-    for id in &approved {
+    let process = |id: &String| -> anyhow::Result<Option<Vec<crate::table::Cell>>> {
         let Some(c) = cands.iter().find(|c| &c.item.id == id) else {
-            log.warn(&format!("{id} tidak ada di katalog"));
-            continue;
+            eprintln!("{id} tidak ada di katalog");
+            return Ok(None);
         };
         let item = &c.item;
         let epsg = item.epsg.ok_or_else(|| anyhow::anyhow!("tanpa EPSG"))?;
         let (zone, south) = epsg_utm(epsg)?;
         let b = utm_bounds(&aoi, zone, south);
-        log.info(&format!("NDWI {id}: membaca band..."));
+        eprintln!("NDWI {id}: membaca band...");
         let g = read_asset(item, &wc.green_asset, wc.overview_level, b)?;
         let n = read_asset(item, &wc.nir_asset, wc.overview_level, b)?;
         let scl = read_asset(item, "scl", 0, b).ok();
@@ -169,6 +169,7 @@ pub fn run(p: &Project) -> anyhow::Result<Table> {
         let cloud_cls = &p.cfg.imagery.scl_cloud_classes;
         let mut ndwi = vec![f32::NAN; g.width * g.height];
         let mut in_aoi = vec![false; g.width * g.height];
+        let mut cloud = vec![false; g.width * g.height];
         for r in 0..g.height {
             for col in 0..g.width {
                 let i = r * g.width + col;
@@ -185,21 +186,24 @@ pub fn run(p: &Project) -> anyhow::Result<Table> {
                 if let Some(s) = &scl_r {
                     let cls = s[i];
                     if !cls.is_finite() || cls == 0.0 || cloud_cls.contains(&(cls as u8)) {
-                        continue;
+                        cloud[i] = true;
                     }
                 }
                 let (gg, nn) = ((gv - offset).max(1.0), (nv - offset).max(1.0));
                 ndwi[i] = (gg - nn) / (gg + nn);
             }
         }
-        let thr = otsu(&ndwi, -1.0, 1.0, 256).unwrap_or(0.0);
+        // Otsu hanya dari piksel bebas awan; NDWI tetap disimpan untuk piksel berawan
+        // (SCL kadang menandai jalur buih/pasir di garis pantai sebagai awan; langkah 6 memakainya).
+        let clear: Vec<f32> = ndwi.iter().zip(&cloud).map(|(v, c)| if *c { f32::NAN } else { *v }).collect();
+        let thr = otsu(&clear, -1.0, 1.0, 256).unwrap_or(0.0);
         let mut mask = vec![255u8; ndwi.len()];
         let (mut nw, mut nl, mut nm) = (0usize, 0usize, 0usize);
         for i in 0..ndwi.len() {
             if !in_aoi[i] {
                 continue;
             }
-            if ndwi[i].is_finite() {
+            if ndwi[i].is_finite() && !cloud[i] {
                 if ndwi[i] > thr {
                     mask[i] = 1;
                     nw += 1;
@@ -223,12 +227,14 @@ pub fn run(p: &Project) -> anyhow::Result<Table> {
             dir.join("info.json"),
             serde_json::to_string_pretty(&serde_json::json!({
                 "id": id, "datetime_utc": item.datetime, "epsg": epsg, "otsu_threshold": thr,
-                "boa_offset_subtracted": offset, "processing_baseline": item.processing_baseline,
+                "grid": {"x0": g.x0, "y0": g.y0, "pixel_m": g.pixel, "width": g.width, "height": g.height},
+                "boa_offset_subtracted": offset,
+                "ndwi_note": "NDWI dihitung juga di piksel yang SCL-nya awan; masker air_otsu = 255 di piksel itu", "processing_baseline": item.processing_baseline,
                 "mask_values": {"1": "air", "0": "darat", "255": "nodata/awan/luar AOI"},
                 "sources": item.assets.iter().filter(|(k, _)| [wc.green_asset.as_str(), wc.nir_asset.as_str(), "scl"].contains(&k.as_str())).map(|(k, a)| (k.clone(), a.href.clone())).collect::<std::collections::BTreeMap<_, _>>(),
             }))?,
         )?;
-        t.push(vec![
+        Ok(Some(vec![
             id.clone().into(),
             item.datetime.format("%Y-%m-%d %H:%M:%S").to_string().into(),
             (thr as f64).into(),
@@ -236,10 +242,27 @@ pub fn run(p: &Project) -> anyhow::Result<Table> {
             nl.into(),
             nm.into(),
             dir.display().to_string().into(),
-        ]);
+        ]))
+    };
+    // paralel 3 citra sekaligus (unduhan HTTP Range adalah hambatan utamanya)
+    for chunk in approved.chunks(3) {
+        let res: Vec<anyhow::Result<Option<Vec<crate::table::Cell>>>> = std::thread::scope(|s| {
+            let hs: Vec<_> = chunk.iter().map(|id| s.spawn(|| process(id))).collect();
+            hs.into_iter().map(|h| h.join().unwrap_or_else(|_| Err(anyhow::anyhow!("thread panik")))).collect()
+        });
+        for (id, r) in chunk.iter().zip(res) {
+            match r? {
+                Some(row) => {
+                    log.info(&format!("NDWI {id}: selesai"));
+                    t.push(row)
+                }
+                None => log.warn(&format!("{id} tidak ada di katalog")),
+            }
+        }
     }
+    t.notes.push("NDWI GeoTIFF berisi juga piksel yang ditandai awan oleh SCL (ambang Otsu hanya dari piksel bebas awan).".into());
     t.notes.push("Masker: 1 = air (NDWI > ambang Otsu), 0 = darat, 255 = nodata/awan/luar AOI. GeoTIFF dalam UTM (EPSG dari item).".into());
-    t.notes.push("Garis pantai = batas piksel air/darat; vektorisasi dan DSAS dilakukan di GIS (ArcGIS/QGIS).".into());
+    t.notes.push("Garis pantai diekstrak dari NDWI pada ambang Otsu (langkah 6, `shoreline`); hasil siap DSAS ada di folder garis_pantai/.".into());
     t.write_csv(&p.out.join("tabel").join("05_ndwi_otsu.csv"))?;
     t.write_json(&p.out.join("state").join("table_05_ndwi_otsu.json"))?;
     log.source("air", "Band Sentinel-2 L2A COG (potongan AOI)", "lihat citra/<id>/info.json");

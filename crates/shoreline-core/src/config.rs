@@ -12,6 +12,8 @@ pub struct Config {
     pub imagery: ImageryConfig,
     #[serde(default)]
     pub water: WaterConfig,
+    #[serde(default)]
+    pub analysis: AnalysisConfig,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -254,6 +256,79 @@ pub struct WaterConfig {
 impl Default for WaterConfig {
     fn default() -> Self {
         Self { green_asset: "green".into(), nir_asset: "nir".into(), overview_level: 0, aoi_geojson: None }
+    }
+}
+
+/// Pemilihan citra per tahun, ekstraksi garis pantai, transek, laju (ala DSAS), hindcast & prediksi.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AnalysisConfig {
+    /// Batas awan AOI yang diutamakan saat memilih citra per tahun (%); bila tidak ada, pakai batas langkah 3
+    pub prefer_cloud_pct: f64,
+    /// Toleransi (m) selisih pasut terhadap rata-rata tahunan: di dalam toleransi, citra berawan lebih sedikit diutamakan
+    pub tide_tolerance_m: f64,
+    /// Arah laut dari darat: "north" | "south" | "east" | "west" | "auto" (komponen air terbesar)
+    pub sea_side: String,
+    /// Radius bukaan morfologi (piksel) untuk memutus kanal/tambak sempit dari laut
+    pub open_radius_px: usize,
+    /// Jalur "awan" SCL yang lebih sempit dari 2×nilai ini (piksel) dianggap bukan awan
+    /// (Sen2Cor sering menandai buih ombak/pasir terang di garis pantai sebagai awan)
+    pub cloud_strip_px: usize,
+    /// Pulau/daratan kecil di laut (< piksel ini) dianggap laut (kapal, bagan, derau)
+    pub min_island_px: usize,
+    /// Segmen garis pantai lebih pendek dari ini (m) dibuang
+    pub min_line_m: f64,
+    /// Ketidakpastian posisi garis pantai (m): komponen piksel dan ko-registrasi
+    pub pixel_uncertainty_m: f64,
+    pub coreg_uncertainty_m: f64,
+    /// Kemiringan pantai (tan β) untuk mengubah selisih pasut menjadi ketidakpastian horizontal; 0 = tidak dipakai
+    pub beach_slope: f64,
+    /// Jarak baseline ke arah darat dari garis pantai acuan (m)
+    pub baseline_offset_m: f64,
+    /// Jendela penghalusan baseline (m)
+    pub baseline_smooth_m: f64,
+    /// Jarak antartransek (m) dan panjang transek (m)
+    pub transect_spacing_m: f64,
+    pub transect_length_m: f64,
+    /// Perpotongan yang dipakai: "seaward" | "landward"
+    pub intersection: String,
+    /// Jumlah minimum garis pantai per transek untuk LRR/WLR
+    pub min_shorelines: usize,
+    /// Tingkat kepercayaan (%) untuk LCI/WCI
+    pub confidence_pct: f64,
+    /// Tahun latih & uji untuk hindcast
+    pub train_years: [i32; 2],
+    pub test_years: [i32; 2],
+    /// Tahun prediksi
+    pub forecast_years: Vec<i32>,
+    /// Derau proses Kalman (m²/tahun³) untuk model posisi–laju
+    pub kalman_q: f64,
+}
+impl Default for AnalysisConfig {
+    fn default() -> Self {
+        Self {
+            prefer_cloud_pct: 5.0,
+            tide_tolerance_m: 0.05,
+            sea_side: "auto".into(),
+            open_radius_px: 1,
+            cloud_strip_px: 3,
+            min_island_px: 50,
+            min_line_m: 300.0,
+            pixel_uncertainty_m: 10.0,
+            coreg_uncertainty_m: 5.0,
+            beach_slope: 0.0,
+            baseline_offset_m: 300.0,
+            baseline_smooth_m: 1000.0,
+            transect_spacing_m: 50.0,
+            transect_length_m: 1500.0,
+            intersection: "seaward".into(),
+            min_shorelines: 3,
+            confidence_pct: 95.0,
+            train_years: [2017, 2023],
+            test_years: [2024, 2026],
+            forecast_years: vec![2036, 2046],
+            kalman_q: 0.5,
+        }
     }
 }
 

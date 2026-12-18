@@ -36,6 +36,14 @@ enum Cmd {
     },
     /// Langkah 5: NDWI + Otsu untuk citra yang disetujui, simpan GeoTIFF
     Water,
+    /// Pilih 1 citra per tahun (pasut terdekat rata-rata tahunan, lalu awan terkecil) -> daftar persetujuan
+    Select,
+    /// Langkah 6: ekstraksi garis pantai (vektor) dari NDWI+Otsu -> shapefile siap DSAS
+    Shoreline,
+    /// Langkah 7-9: baseline, transek, NSM/EPR/LRR/WLR, hindcast, prediksi Kalman
+    Dsas,
+    /// Alur pengolahan final: select -> water -> shoreline -> dsas -> export
+    Final,
     /// Ekspor semua tabel ke CSV + Excel
     Export,
     /// Tampilkan tabel tersimpan
@@ -135,6 +143,26 @@ fn main() -> anyhow::Result<()> {
         Cmd::Water => {
             let t = shoreline_core::water::run(&p)?;
             print_table(&t, 100);
+        }
+        Cmd::Select => print_table(&shoreline_core::select::run(&p)?, 40),
+        Cmd::Shoreline => print_table(&shoreline_core::shoreline::run(&p)?, 40),
+        Cmd::Dsas => {
+            for t in shoreline_core::dsas::run(&p)? {
+                if !t.name.ends_with("transek") && t.name != "07_transek_laju" && t.name != "10_prediksi_transek" && t.name != "08a_ringkasan_per_km" {
+                    print_table(&t, 30);
+                }
+            }
+        }
+        Cmd::Final => {
+            print_table(&shoreline_core::select::run(&p)?, 40);
+            print_table(&shoreline_core::water::run(&p)?, 40);
+            print_table(&shoreline_core::shoreline::run(&p)?, 40);
+            for t in shoreline_core::dsas::run(&p)? {
+                if ["08_ringkasan_laju", "08b_kelas_laju", "09_hindcast", "10a_ringkasan_prediksi"].contains(&t.name.as_str()) {
+                    print_table(&t, 30);
+                }
+            }
+            println!("\nEkspor: {}", p.export()?.display());
         }
         Cmd::Export => println!("{}", p.export()?.display()),
         Cmd::Show { name, rows } => {

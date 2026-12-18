@@ -1,7 +1,7 @@
 // Antarmuka shoreline-acq. Memanggil perintah Rust lewat Tauri (withGlobalTauri).
 const { invoke } = window.__TAURI__.core;
 const $ = (id) => document.getElementById(id);
-const tableNames = { tide: "01_pasut_jam", annual: "02_rata_tahunan", catalog: "03_citra_lolos_sortir", compare: "04_pasut_saat_akuisisi", water: "05_ndwi_otsu" };
+const tableNames = { tide: "01_pasut_jam", annual: "02_rata_tahunan", catalog: "03_citra_lolos_sortir", compare: "04_pasut_saat_akuisisi", water: "05_ndwi_otsu", select: "05a_citra_terpilih_per_tahun", shoreline: "06_garis_pantai", dsas: "08_ringkasan_laju" };
 let cfg = localStorage.getItem("cfg") || "";
 $("cfg").value = cfg;
 

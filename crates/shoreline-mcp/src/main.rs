@@ -18,6 +18,9 @@ const METHOD_DOC: &str = r#"shoreline-acq – alur pengambilan data garis pantai
 4. compare  : tinggi pasut saat jam akuisisi (UTC -> WIB ditampilkan) dibandingkan rata-rata tahunan; selisih dan fase (naik/turun).
    approve  : user memilih citra (wajib persetujuan user sebelum langkah 5).
 5. water    : NDWI (hijau, NIR) + ambang Otsu pada citra yang disetujui; GeoTIFF potongan AOI disimpan di output/citra/.
+6. shoreline: garis pantai vektor (kontur NDWI pada ambang Otsu, laut = komponen air terhubung) -> shapefile siap DSAS (DATE_, UNCY).
+7. dsas     : baseline + transek 50 m, SCE/NSM/EPR/LRR/WLR, hindcast (latih/uji, RMSE), prediksi Kalman 2036/2046.
+   select   : pilih otomatis 1 citra/tahun (pasut terdekat rata-rata tahunan, lalu awan terkecil) sebagai daftar persetujuan.
    export   : semua tabel ke CSV + satu file Excel, beserta log sumber & parameter.
 Semua parameter (AOI, tahun, batas awan, penyedia pasut) ada di file konfigurasi TOML."#;
 
@@ -36,16 +39,16 @@ fn tools() -> Value {
         },
         {
             "name": "run_step",
-            "description": "Jalankan satu langkah: tide (1), annual (2), catalog (3, bisa lama: membaca SCL tiap citra), compare (4), export. Mengembalikan tabel ringkas.",
+            "description": "Jalankan satu langkah: tide (1), annual (2), catalog (3, bisa lama: membaca SCL tiap citra), compare (4), shoreline (6), dsas (7-9), export. select = pilih otomatis 1 citra/tahun dan MENULIS daftar persetujuan: jalankan hanya bila user setuju dengan pemilihan otomatis. Mengembalikan tabel ringkas.",
             "inputSchema": {"type": "object", "properties": {
                 "config": cfg,
-                "step": {"type": "string", "enum": ["tide", "annual", "catalog", "compare", "export"]},
+                "step": {"type": "string", "enum": ["tide", "annual", "catalog", "compare", "select", "shoreline", "dsas", "export"]},
                 "max_rows": {"type": "integer", "default": 30}
             }, "required": ["config", "step"]}
         },
         {
             "name": "show_table",
-            "description": "Baca tabel tersimpan: 01_pasut_jam, 02_rata_tahunan, 03_citra_lolos_sortir, 03a_katalog_semua, 04_pasut_saat_akuisisi, 05_ndwi_otsu.",
+            "description": "Baca tabel tersimpan: 01_pasut_jam, 02_rata_tahunan, 03_citra_lolos_sortir, 03a_katalog_semua, 04_pasut_saat_akuisisi, 05a_citra_terpilih_per_tahun, 05_ndwi_otsu, 06_garis_pantai, 07_transek_laju, 07a_jarak_transek, 08_ringkasan_laju, 08a_ringkasan_per_km, 08b_kelas_laju, 09_hindcast, 09a_hindcast_transek, 10_prediksi_transek, 10a_ringkasan_prediksi.",
             "inputSchema": {"type": "object", "properties": {
                 "config": cfg, "name": {"type": "string"}, "max_rows": {"type": "integer", "default": 50}
             }, "required": ["config", "name"]}
@@ -115,6 +118,17 @@ fn call_tool(name: &str, args: &Value) -> anyhow::Result<String> {
                 "annual" => p.step_annual()?,
                 "catalog" => p.step_catalog()?,
                 "compare" => p.step_compare()?,
+                "select" => shoreline_core::select::run(&p)?,
+                "shoreline" => shoreline_core::shoreline::run(&p)?,
+                "dsas" => {
+                    let ts = shoreline_core::dsas::run(&p)?;
+                    let mut out = String::new();
+                    for t in ts.iter().filter(|t| ["08_ringkasan_laju", "08b_kelas_laju", "09_hindcast", "10a_ringkasan_prediksi"].contains(&t.name.as_str())) {
+                        out.push_str(&table_text(t, max_rows));
+                        out.push('\n');
+                    }
+                    return Ok(out);
+                }
                 "export" => return Ok(format!("Diekspor ke {}", p.export()?.display())),
                 s => anyhow::bail!("langkah tidak dikenal: {s}"),
             };

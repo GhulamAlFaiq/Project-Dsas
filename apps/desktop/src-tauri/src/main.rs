@@ -30,7 +30,8 @@ async fn project_status(config: String) -> Result<Value, String> {
             "done": {
                 "tide": st("tide_hourly.json"), "annual": st("annual_means.json"),
                 "catalog": st("candidates.json"), "compare": st("acquisitions.json"),
-                "approved": st("approved.json"), "water": st("table_05_ndwi_otsu.json")
+                "approved": st("approved.json"), "water": st("table_05_ndwi_otsu.json"),
+                "select": st("table_05a_citra_terpilih_per_tahun.json"), "shoreline": st("shorelines.json"), "dsas": st("table_08_ringkasan_laju.json")
             },
             "approved": p.approved(),
         }))
@@ -48,6 +49,9 @@ async fn run_step(config: String, step: String) -> Result<Table, String> {
             "catalog" => p.step_catalog(),
             "compare" => p.step_compare(),
             "water" => shoreline_core::water::run(&p),
+            "select" => shoreline_core::select::run(&p),
+            "shoreline" => shoreline_core::shoreline::run(&p),
+            "dsas" => shoreline_core::dsas::run(&p).and_then(|v| v.into_iter().find(|t| t.name == "08_ringkasan_laju").ok_or_else(|| anyhow_like("dsas"))),
             s => Err(anyhow_like(s)),
         }
         .map_err(err)

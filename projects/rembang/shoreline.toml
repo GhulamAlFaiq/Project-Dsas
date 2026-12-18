@@ -8,7 +8,9 @@ local_utc_offset_hours = 7
 local_tz_name = "WIB"
 
 [aoi]
-geojson = "aoi_rembang_pesisir.geojson"
+# Sejak cabang pengolahan-final: langkah 3 memakai AOI yang sama dengan NDWI (konsisten).
+# AOI lama: aoi_rembang_pesisir.geojson
+geojson = "aoi_ndwi_rembang.geojson"
 
 [tide]
 comparison_label = "EOT20"
@@ -66,9 +68,16 @@ min_valid_aoi_pct = 90.0
 # collection = "sentinel-2-l2a"
 type = "s3_static"
 
+# Pengolahan final (langkah 6–9). Nilai lain memakai bawaan; lihat docs/pengolahan_final.md.
+[analysis]
+sea_side = "north"
+train_years = [2017, 2023]
+test_years = [2024, 2026]
+forecast_years = [2036, 2046]
+
 [water]
 green_asset = "green"
 nir_asset = "nir"
 overview_level = 0
-# AOI khusus NDWI+Otsu (dari user). Langkah 3 (awan) masih memakai [aoi] di atas.
+# AOI khusus NDWI+Otsu (dari user). Sama dengan [aoi].
 aoi_geojson = "aoi_ndwi_rembang.geojson"

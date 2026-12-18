@@ -67,7 +67,7 @@ impl Project {
         Ok(Project { cfg, config_path: config_path.to_path_buf(), out })
     }
 
-    fn tz(&self) -> FixedOffset {
+    pub(crate) fn tz(&self) -> FixedOffset {
         FixedOffset::east_opt(self.cfg.project.local_utc_offset_hours * 3600).unwrap()
     }
     fn local(&self, t: DateTime<Utc>) -> String {
@@ -76,7 +76,7 @@ impl Project {
     fn state(&self, name: &str) -> PathBuf {
         self.out.join("state").join(name)
     }
-    fn save_state<T: Serialize>(&self, name: &str, v: &T) -> anyhow::Result<()> {
+    pub(crate) fn save_state<T: Serialize>(&self, name: &str, v: &T) -> anyhow::Result<()> {
         std::fs::write(self.state(name), serde_json::to_string_pretty(v)?)?;
         Ok(())
     }
@@ -85,7 +85,7 @@ impl Project {
         let txt = std::fs::read_to_string(&p).map_err(|_| anyhow::anyhow!("{} belum ada; jalankan langkah sebelumnya dulu", p.display()))?;
         Ok(serde_json::from_str(&txt)?)
     }
-    fn save_table(&self, t: &Table) -> anyhow::Result<()> {
+    pub(crate) fn save_table(&self, t: &Table) -> anyhow::Result<()> {
         t.write_csv(&self.out.join("tabel").join(format!("{}.csv", t.name)))?;
         t.write_json(&self.state(&format!("table_{}.json", t.name)))?;
         Ok(())
@@ -536,7 +536,11 @@ impl Project {
     pub fn export(&self) -> anyhow::Result<PathBuf> {
         let log = self.load_log();
         let mut tables = Vec::new();
-        for n in ["01_pasut_jam", "01b_banding_pasut", "02_rata_tahunan", "03_citra_lolos_sortir", "03a_katalog_semua", "04_pasut_saat_akuisisi", "05_ndwi_otsu"] {
+        for n in [
+            "01_pasut_jam", "01b_banding_pasut", "02_rata_tahunan", "03_citra_lolos_sortir", "03a_katalog_semua", "04_pasut_saat_akuisisi",
+            "05a_citra_terpilih_per_tahun", "05_ndwi_otsu", "06_garis_pantai", "07_transek_laju", "07a_jarak_transek", "08_ringkasan_laju",
+            "08a_ringkasan_per_km", "08b_kelas_laju", "09_hindcast", "09a_hindcast_transek", "10_prediksi_transek", "10a_ringkasan_prediksi",
+        ] {
             if let Ok(t) = Table::read_json(&self.state(&format!("table_{n}.json"))) {
                 tables.push(t);
             }

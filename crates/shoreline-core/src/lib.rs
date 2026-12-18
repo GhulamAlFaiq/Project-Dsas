@@ -4,10 +4,14 @@
 pub mod cloud;
 pub mod cog;
 pub mod config;
+pub mod dsas;
 pub mod geo;
 pub mod http;
 pub mod pipeline;
 pub mod runlog;
+pub mod select;
+pub mod shoreline;
+pub mod shp;
 pub mod stac;
 pub mod table;
 pub mod tide;
