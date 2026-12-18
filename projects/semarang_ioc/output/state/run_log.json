@@ -1,0 +1,81 @@
+{
+  "app_version": "0.1.0",
+  "started_utc": "2026-12-18T18:24:45.304532059Z",
+  "sources": [
+    {
+      "step": "pasut",
+      "description": "IOC SLSMF stasiun sema",
+      "location": "https://www.ioc-sealevelmonitoring.org/service.php",
+      "accessed_utc": "2026-12-18T18:31:30.409507393Z"
+    },
+    {
+      "step": "pasut",
+      "description": "IOC SLSMF stasiun sema",
+      "location": "https://www.ioc-sealevelmonitoring.org/service.php",
+      "accessed_utc": "2026-12-18T18:32:37.964334940Z"
+    }
+  ],
+  "parameters": [
+    [
+      "proyek",
+      "Semarang_IOC_2017_2026"
+    ],
+    [
+      "rentang_tahun",
+      "2017–2026"
+    ],
+    [
+      "zona_waktu_tampilan",
+      "WIB (UTC+7)"
+    ],
+    [
+      "pasut.penyedia",
+      "ioc"
+    ],
+    [
+      "pasut.konfigurasi",
+      "{\"type\":\"ioc\",\"code\":\"sema\",\"sensor\":\"rad\",\"base_url\":\"https://www.ioc-sealevelmonitoring.org/service.php\",\"chunk_days\":7,\"despike_mad_k\":6.0}"
+    ],
+    [
+      "rata_tahunan.cakupan_min_pct",
+      "70"
+    ],
+    [
+      "proyek",
+      "Semarang_IOC_2017_2026"
+    ],
+    [
+      "rentang_tahun",
+      "2017–2026"
+    ],
+    [
+      "zona_waktu_tampilan",
+      "WIB (UTC+7)"
+    ],
+    [
+      "pasut.penyedia",
+      "ioc"
+    ],
+    [
+      "pasut.konfigurasi",
+      "{\"type\":\"ioc\",\"code\":\"sema\",\"sensor\":\"rad\",\"base_url\":\"https://www.ioc-sealevelmonitoring.org/service.php\",\"chunk_days\":7,\"despike_mad_k\":6.0}"
+    ],
+    [
+      "pasut.qc",
+      "median bergerak 7 hari, ambang max(1,0 m; 8·1,4826·MAD), deteksi lompatan median bulanan > 0,3 m"
+    ],
+    [
+      "rata_tahunan.cakupan_min_pct",
+      "70"
+    ]
+  ],
+  "warnings": [
+    "Kemungkinan lompatan datum 2022-07 → 2023-02: -3.08 m (median bulanan)",
+    "Kemungkinan lompatan datum 2026-10 → 2026-11: +4.23 m (median bulanan)",
+    "Kemungkinan lompatan datum 2026-11 → 2026-12: -5.11 m (median bulanan)"
+  ],
+  "messages": [
+    "Pasut: 4118278 titik mentah -> 77205 titik jam-jaman (2017-01-01 00:00:00 UTC .. 2026-12-18 18:00:00 UTC)",
+    "Pasut: 4118278 titik mentah -> 76572 titik jam-jaman (2017-01-01 00:00:00 UTC .. 2026-12-18 18:00:00 UTC)"
+  ]
+}

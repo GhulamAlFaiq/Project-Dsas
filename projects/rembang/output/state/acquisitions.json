@@ -110,28 +110,6 @@
     "tide_stage": "turun (surut)"
   },
   {
-    "id": "S2A_49MEN_20180315_0_L2A",
-    "tile": "49MEN",
-    "datetime_utc": "2018-03-15T02:55:42.244Z",
-    "cloud_aoi_pct": 9.551042337442684,
-    "tide_m": -0.3226946010954428,
-    "annual_mean_m": 0.00014684399968867458,
-    "diff_annual_m": -0.32284144509513146,
-    "diff_web_msl_m": null,
-    "tide_stage": "naik (pasang)"
-  },
-  {
-    "id": "S2A_49MEN_20180325_0_L2A",
-    "tile": "49MEN",
-    "datetime_utc": "2018-03-25T02:53:25.209Z",
-    "cloud_aoi_pct": 4.841127912299349,
-    "tide_m": 0.16243041256140786,
-    "annual_mean_m": 0.00014684399968867458,
-    "diff_annual_m": 0.1622835685617192,
-    "diff_web_msl_m": null,
-    "tide_stage": "naik (pasang)"
-  },
-  {
     "id": "S2A_49MEN_20180404_0_L2A",
     "tile": "49MEN",
     "datetime_utc": "2018-04-04T02:55:20.983Z",
@@ -176,17 +154,6 @@
     "tide_stage": "naik (pasang)"
   },
   {
-    "id": "S2B_49MEN_20180529_0_L2A",
-    "tile": "49MEN",
-    "datetime_utc": "2018-05-29T02:54:27.476Z",
-    "cloud_aoi_pct": 0.23459381036984164,
-    "tide_m": 0.39112800976472245,
-    "annual_mean_m": 0.00014684399968867458,
-    "diff_annual_m": 0.3909811657650338,
-    "diff_web_msl_m": null,
-    "tide_stage": "turun (surut)"
-  },
-  {
     "id": "S2B_49MEN_20180529_1_L2A",
     "tile": "49MEN",
     "datetime_utc": "2018-05-29T02:59:46.055Z",
@@ -207,17 +174,6 @@
     "diff_annual_m": 0.353188748804239,
     "diff_web_msl_m": null,
     "tide_stage": "naik (pasang)"
-  },
-  {
-    "id": "S2B_49MEN_20180628_0_L2A",
-    "tile": "49MEN",
-    "datetime_utc": "2018-06-28T02:54:29.478Z",
-    "cloud_aoi_pct": 1.040106910383031,
-    "tide_m": 0.5509164563161366,
-    "annual_mean_m": 0.00014684399968867458,
-    "diff_annual_m": 0.5507696123164479,
-    "diff_web_msl_m": null,
-    "tide_stage": "turun (surut)"
   },
   {
     "id": "S2B_49MEN_20180628_1_L2A",
@@ -242,17 +198,6 @@
     "tide_stage": "naik (pasang)"
   },
   {
-    "id": "S2B_49MEN_20180718_0_L2A",
-    "tile": "49MEN",
-    "datetime_utc": "2018-07-18T02:49:03.779Z",
-    "cloud_aoi_pct": 1.226210888100983,
-    "tide_m": 0.6656920084885176,
-    "annual_mean_m": 0.00014684399968867458,
-    "diff_annual_m": 0.6655451644888289,
-    "diff_web_msl_m": null,
-    "tide_stage": "naik (pasang)"
-  },
-  {
     "id": "S2B_49MEN_20180718_1_L2A",
     "tile": "49MEN",
     "datetime_utc": "2018-07-18T02:59:47.504Z",
@@ -271,17 +216,6 @@
     "tide_m": 0.28997722998264425,
     "annual_mean_m": 0.00014684399968867458,
     "diff_annual_m": 0.2898303859829556,
-    "diff_web_msl_m": null,
-    "tide_stage": "turun (surut)"
-  },
-  {
-    "id": "S2B_49MEN_20180728_0_L2A",
-    "tile": "49MEN",
-    "datetime_utc": "2018-07-28T02:54:31.081Z",
-    "cloud_aoi_pct": 0.16874461762857565,
-    "tide_m": 0.5444250538496246,
-    "annual_mean_m": 0.00014684399968867458,
-    "diff_annual_m": 0.5442782098499359,
     "diff_web_msl_m": null,
     "tide_stage": "turun (surut)"
   },
@@ -330,17 +264,6 @@
     "tide_stage": "turun (surut)"
   },
   {
-    "id": "S2B_49MEN_20180817_0_L2A",
-    "tile": "49MEN",
-    "datetime_utc": "2018-08-17T02:53:37.577Z",
-    "cloud_aoi_pct": 0.1419782300047326,
-    "tide_m": 0.34570084243164695,
-    "annual_mean_m": 0.00014684399968867458,
-    "diff_annual_m": 0.3455539984319583,
-    "diff_web_msl_m": null,
-    "tide_stage": "dekat puncak/lembah"
-  },
-  {
     "id": "S2B_49MEN_20180817_1_L2A",
     "tile": "49MEN",
     "datetime_utc": "2018-08-17T02:59:43.032Z",
@@ -348,28 +271,6 @@
     "tide_m": 0.34650825524331186,
     "annual_mean_m": 0.00014684399968867458,
     "diff_annual_m": 0.3463614112436232,
-    "diff_web_msl_m": null,
-    "tide_stage": "turun (surut)"
-  },
-  {
-    "id": "S2A_49MEN_20180822_0_L2A",
-    "tile": "49MEN",
-    "datetime_utc": "2018-08-22T02:52:23.207Z",
-    "cloud_aoi_pct": 9.877960789181724,
-    "tide_m": 0.1657388806145379,
-    "annual_mean_m": 0.00014684399968867458,
-    "diff_annual_m": 0.16559203661484923,
-    "diff_web_msl_m": null,
-    "tide_stage": "turun (surut)"
-  },
-  {
-    "id": "S2B_49MEN_20180827_0_L2A",
-    "tile": "49MEN",
-    "datetime_utc": "2018-08-27T02:53:38.180Z",
-    "cloud_aoi_pct": 7.952914432901709,
-    "tide_m": 0.39863479997420587,
-    "annual_mean_m": 0.00014684399968867458,
-    "diff_annual_m": 0.3984879559745172,
     "diff_web_msl_m": null,
     "tide_stage": "turun (surut)"
   },
@@ -392,17 +293,6 @@
     "tide_m": 0.3178997704648446,
     "annual_mean_m": 0.00014684399968867458,
     "diff_annual_m": 0.3177529264651559,
-    "diff_web_msl_m": null,
-    "tide_stage": "turun (surut)"
-  },
-  {
-    "id": "S2B_49MEN_20180926_0_L2A",
-    "tile": "49MEN",
-    "datetime_utc": "2018-09-26T02:48:27.305Z",
-    "cloud_aoi_pct": 3.1639615805357932,
-    "tide_m": 0.1346807009084621,
-    "annual_mean_m": 0.00014684399968867458,
-    "diff_annual_m": 0.13453385690877342,
     "diff_web_msl_m": null,
     "tide_stage": "turun (surut)"
   },
@@ -440,17 +330,6 @@
     "tide_stage": "turun (surut)"
   },
   {
-    "id": "S2B_49MEN_20181016_0_L2A",
-    "tile": "49MEN",
-    "datetime_utc": "2018-10-16T02:54:01.673Z",
-    "cloud_aoi_pct": 7.735001124964118,
-    "tide_m": -0.3195542036600316,
-    "annual_mean_m": 0.00014684399968867458,
-    "diff_annual_m": -0.3197010476597203,
-    "diff_web_msl_m": null,
-    "tide_stage": "turun (surut)"
-  },
-  {
     "id": "S2B_49MEN_20190223_1_L2A",
     "tile": "49MEN",
     "datetime_utc": "2019-02-23T03:08:59.052Z",
@@ -469,17 +348,6 @@
     "tide_m": -0.14713461586027768,
     "annual_mean_m": -0.00009302868709738412,
     "diff_annual_m": -0.1470415871731803,
-    "diff_web_msl_m": null,
-    "tide_stage": "naik (pasang)"
-  },
-  {
-    "id": "S2A_49MEN_20190419_0_L2A",
-    "tile": "49MEN",
-    "datetime_utc": "2019-04-19T03:03:45.806Z",
-    "cloud_aoi_pct": 5.723836825894346,
-    "tide_m": -0.01802301410351994,
-    "annual_mean_m": -0.00009302868709738412,
-    "diff_annual_m": -0.017929985416422555,
     "diff_web_msl_m": null,
     "tide_stage": "naik (pasang)"
   },

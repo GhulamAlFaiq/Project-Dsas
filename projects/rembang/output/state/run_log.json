@@ -13,6 +13,12 @@
       "description": "prediksi harmonik (EOT20 (DGFI-TUM, doi:10.17882/79489) di lon 111.548, lat -6.63276 (RMBG Rembang (SRGI BIG)))",
       "location": "konstanta_rembang.json",
       "accessed_utc": "2026-12-18T18:23:36.470469034Z"
+    },
+    {
+      "step": "katalog",
+      "description": "Item STAC statis Sentinel-2 L2A COG (AWS Open Data: sentinel-cogs)",
+      "location": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs",
+      "accessed_utc": "2026-12-18T18:25:18.046407237Z"
     }
   ],
   "parameters": [
@@ -75,6 +81,42 @@
     [
       "banding.celah_interpolasi_maks_jam",
       "2"
+    ],
+    [
+      "aoi",
+      "GeoJSON aoi_rembang_pesisir.geojson"
+    ],
+    [
+      "aoi.bbox",
+      "[111.2, -6.82, 111.7, -6.55]"
+    ],
+    [
+      "citra.katalog",
+      "{\"type\":\"s3_static\",\"bucket_url\":\"https://sentinel-cogs.s3.us-west-2.amazonaws.com\",\"prefix\":\"sentinel-s2-l2a-cogs\"}"
+    ],
+    [
+      "citra.awan_aoi_maks_pct",
+      "10"
+    ],
+    [
+      "citra.saring_awal_awan_petak_pct",
+      "80"
+    ],
+    [
+      "citra.kelas_awan_scl",
+      "[3, 8, 9, 10]"
+    ],
+    [
+      "citra.overview_scl",
+      "1"
+    ],
+    [
+      "citra.min_valid_aoi_pct",
+      "90"
+    ],
+    [
+      "banding.celah_interpolasi_maks_jam",
+      "2"
     ]
   ],
   "warnings": [],
@@ -84,6 +126,11 @@
     "Katalog: 729 item Sentinel-2 L2A (setelah buang duplikat)",
     "528 item lolos saring awal awan petak ≤ 80%; menghitung awan di AOI dari SCL...",
     "Lolos sortir: 135 dari 729 (data SCL diunduh 400.7 MB)",
-    "Pasut: 87648 titik mentah -> 87648 titik jam-jaman (2017-01-01 00:00:00 UTC .. 2026-12-31 23:00:00 UTC)"
+    "Pasut: 87648 titik mentah -> 87648 titik jam-jaman (2017-01-01 00:00:00 UTC .. 2026-12-31 23:00:00 UTC)",
+    "Petak MGRS yang menutupi AOI: 49MEN",
+    "992 folder item ditemukan di bucket; membaca metadata STAC...",
+    "Katalog: 714 item Sentinel-2 L2A (setelah buang duplikat)",
+    "512 item lolos saring awal awan petak ≤ 80%; menghitung awan di AOI dari SCL...",
+    "Lolos sortir: 123 dari 714 (data SCL diunduh 390.1 MB)"
   ]
 }

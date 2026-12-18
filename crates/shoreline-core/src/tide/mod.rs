@@ -128,3 +128,50 @@ pub fn fetch(cfg: &TideConfig, start: DateTime<Utc>, end: DateTime<Utc>, cache_d
     s.points.retain(|p| p.time_utc >= start && p.time_utc < end && p.height_m.is_finite());
     Ok(s)
 }
+
+/// QC seri jam-jaman observasi: buang nilai yang menyimpang dari median bergerak
+/// 7 hari lebih dari max(min_abs_m, k*1.4826*MAD). Kembalikan (jumlah dibuang, catatan
+/// lompatan datum: perubahan median bulanan > jump_m).
+pub fn qc_hourly(s: &mut TideSeries, k: f64, min_abs_m: f64, jump_m: f64) -> (usize, Vec<String>) {
+    use std::collections::BTreeMap;
+    let n0 = s.points.len();
+    if n0 < 48 {
+        return (0, vec![]);
+    }
+    let win = 84usize; // ±3.5 hari
+    let vals: Vec<f64> = s.points.iter().map(|p| p.height_m).collect();
+    let mut med = vec![0.0; n0];
+    for i in 0..n0 {
+        let a = i.saturating_sub(win);
+        let b = (i + win + 1).min(n0);
+        let mut w: Vec<f64> = vals[a..b].to_vec();
+        w.sort_by(|x, y| x.partial_cmp(y).unwrap());
+        med[i] = w[w.len() / 2];
+    }
+    let mut abs: Vec<f64> = vals.iter().zip(&med).map(|(v, m)| (v - m).abs()).collect();
+    abs.sort_by(|x, y| x.partial_cmp(y).unwrap());
+    let thr = (k * 1.4826 * abs[abs.len() / 2]).max(min_abs_m);
+    let mut keep = vals.iter().zip(&med).map(|(v, m)| (v - m).abs() <= thr);
+    s.points.retain(|_| keep.next().unwrap());
+    // lompatan datum
+    let mut monthly: BTreeMap<String, Vec<f64>> = BTreeMap::new();
+    for p in &s.points {
+        monthly.entry(p.time_utc.format("%Y-%m").to_string()).or_default().push(p.height_m);
+    }
+    let meds: Vec<(String, f64)> = monthly
+        .into_iter()
+        .filter(|(_, v)| v.len() > 24 * 7)
+        .map(|(k, mut v)| {
+            v.sort_by(|x, y| x.partial_cmp(y).unwrap());
+            (k, v[v.len() / 2])
+        })
+        .collect();
+    let mut jumps = Vec::new();
+    for w in meds.windows(2) {
+        let d = w[1].1 - w[0].1;
+        if d.abs() > jump_m {
+            jumps.push(format!("Kemungkinan lompatan datum {} → {}: {:+.2} m (median bulanan)", w[0].0, w[1].0, d));
+        }
+    }
+    (n0 - s.points.len(), jumps)
+}

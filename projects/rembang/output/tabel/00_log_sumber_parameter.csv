@@ -2,6 +2,7 @@ jenis,butir,nilai,waktu_akses_utc
 aplikasi,versi shoreline-acq,0.1.0,
 sumber,katalog: Item STAC statis Sentinel-2 L2A COG (AWS Open Data: sentinel-cogs),https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs,2026-12-18 18:08:51
 sumber,"pasut: prediksi harmonik (EOT20 (DGFI-TUM, doi:10.17882/79489) di lon 111.548, lat -6.63276 (RMBG Rembang (SRGI BIG)))",konstanta_rembang.json,2026-12-18 18:23:36
+sumber,katalog: Item STAC statis Sentinel-2 L2A COG (AWS Open Data: sentinel-cogs),https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs,2026-12-18 18:25:18
 parameter,aoi,GeoJSON aoi_rembang_pesisir.geojson,
 parameter,aoi.bbox,"[111.2, -6.82, 111.7, -6.55]",
 parameter,banding.celah_interpolasi_maks_jam,2,
@@ -23,3 +24,8 @@ catatan,,Katalog: 729 item Sentinel-2 L2A (setelah buang duplikat),
 catatan,,528 item lolos saring awal awan petak ≤ 80%; menghitung awan di AOI dari SCL...,
 catatan,,Lolos sortir: 135 dari 729 (data SCL diunduh 400.7 MB),
 catatan,,Pasut: 87648 titik mentah -> 87648 titik jam-jaman (2017-01-01 00:00:00 UTC .. 2026-12-31 23:00:00 UTC),
+catatan,,Petak MGRS yang menutupi AOI: 49MEN,
+catatan,,992 folder item ditemukan di bucket; membaca metadata STAC...,
+catatan,,Katalog: 714 item Sentinel-2 L2A (setelah buang duplikat),
+catatan,,512 item lolos saring awal awan petak ≤ 80%; menghitung awan di AOI dari SCL...,
+catatan,,Lolos sortir: 123 dari 714 (data SCL diunduh 390.1 MB),

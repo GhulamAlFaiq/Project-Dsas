@@ -116,7 +116,16 @@ impl Project {
         log.param("pasut.konfigurasi", serde_json::to_string(&self.cfg.tide.provider)?);
         let raw = tide::fetch(&self.cfg.tide, s, e, Some(self.out.join("cache")), &mut log)?;
         anyhow::ensure!(!raw.points.is_empty(), "penyedia pasut tidak mengembalikan data untuk {}–{}", s.date_naive(), e.date_naive());
-        let hourly = raw.to_hourly();
+        let mut hourly = raw.to_hourly();
+        if hourly.kind == "observasi" {
+            let (n, jumps) = tide::qc_hourly(&mut hourly, 8.0, 1.0, 0.3);
+            hourly.notes.push(format!("QC jam-jaman: {n} nilai dibuang (menyimpang dari median bergerak 7 hari > max(1,0 m; 8·MAD))"));
+            for j in &jumps {
+                log.warn(j);
+                hourly.notes.push(j.clone());
+            }
+            log.param("pasut.qc", "median bergerak 7 hari, ambang max(1,0 m; 8·1,4826·MAD), deteksi lompatan median bulanan > 0,3 m");
+        }
         log.info(&format!("Pasut: {} titik mentah -> {} titik jam-jaman ({} .. {})", raw.points.len(), hourly.points.len(), hourly.points.first().unwrap().time_utc, hourly.points.last().unwrap().time_utc));
         self.save_state("tide_hourly.json", &hourly)?;
         let tzn = &self.cfg.project.local_tz_name;

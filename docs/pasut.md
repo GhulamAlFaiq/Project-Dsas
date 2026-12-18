@@ -47,7 +47,25 @@ K1 43,9 cm; O1 18,9 cm; P1 13,1 cm; M2 7,7 cm; S2 2,8 cm → bilangan Formzahl F
 ## Validasi prediktor Rust
 - Prediksi harmonik Rust (`shoreline-core::tide::harmonic`) dibandingkan dengan pyTMD 3.1.0 (konvensi koreksi nodal FES) untuk 17 konstituen EOT20, 300 jam: selisih maksimum **≤ 0,15 mm** per konstituen.
 - Uji sintetis analisis harmonik: konstanta yang diketahui diperoleh kembali dengan residu < 1e-6 m.
-- Validasi model EOT20 terhadap observasi IOC Semarang: lihat `projects/semarang_ioc/` dan laporan sesi.
+- Validasi model EOT20 terhadap observasi IOC Semarang 2020–2021 (17 519 jam, tren linear dibuang):
+
+  | Konstituen | Obs A (cm) | EOT20 A (cm) | Obs g (°) | EOT20 g (°) | Δg (°) |
+  |---|---|---|---|---|---|
+  | K1 | 21,99 | 22,68 | 247,2 | 250,2 | −3,0 |
+  | O1 | 7,23 | 7,07 | 135,5 | 132,3 | 3,2 |
+  | P1 | 6,84 | 6,62 | 249,0 | 261,0 | −12,0 |
+  | M2 | 10,02 | 9,31 | 59,7 | 49,6 | 10,1 |
+  | S2 | 8,10 | 8,06 | 308,1 | 308,9 | −0,8 |
+  | N2 | 4,14 | 3,88 | 27,4 | 23,6 | 3,9 |
+  | K2 | 3,44 | 2,99 | 343,9 | 339,1 | 4,9 |
+
+  RMS selisih seri obs − EOT20: 0,126 m (komponen pasut saja 0,104 m), korelasi 0,85.
+  Residu analisis harmonik observasi sendiri 0,133 m → sebagian besar selisih berasal dari
+  derau data mentah IOC dan sinyal non-pasut, bukan dari model. SA/SSA tidak cocok
+  (musiman lokal + tren). Kesimpulan: EOT20 layak untuk konstituen pasut utama di pantai
+  utara Jawa; akurasi di Rembang sendiri belum bisa diuji tanpa observasi RMBG.
+- Data IOC Semarang: tren semu +13,8 cm/tahun (2020–2021) akibat penurunan tanah;
+  lompatan datum sensor −3,08 m antara 2022-07 dan 2023-02 (terdeteksi QC otomatis).
 
 ## Catatan untuk pertanyaan dosen (MSL per tahun)
 - Rata-rata tahunan dari **prediksi** murni ≈ Z0 (≈ 0 terhadap MSL model) setiap tahun; prediksi tidak memuat perubahan muka laut non-pasut (musim, ENSO, tren, penurunan tanah). Yang terlihat berubah antartahun hanyalah tunggang (range) akibat siklus nodal 18,61 tahun.
