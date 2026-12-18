@@ -2,14 +2,29 @@
 
 Diperiksa 18 Desember 2026 untuk stasiun **RMBG – Rembang** (SRGI BIG, lat −6,63276, lon 111,548).
 
-## Ringkasan keputusan (Rembang, 2017–2026)
+## Ringkasan keputusan (Rembang, 2017–2026) – diperbarui 18-12-2026 malam
 
 | Kebutuhan | Sumber dipakai | Alasan |
 |---|---|---|
-| Seri jam-jaman 2017–2026 di Rembang | **Prediksi harmonik dari model EOT20** (DGFI-TUM, terbuka, CC-BY) di titik stasiun RMBG | Tidak ada observasi Rembang yang tersedia untuk 2017–2021 di mana pun (lihat di bawah). |
-| Peningkatan akurasi (disarankan) | **Analisis harmonik dari data observasi RMBG BIG 2023–2024** (diminta user ke BIG), lalu prediksi 2017–2026 | Konstanta lokal lebih akurat dari model global di perairan dangkal. |
-| Pembanding observasi (variasi muka laut nyata) | **IOC SLSMF Semarang (`sema`)**, observasi 1-menit 2017–2026 | Stasiun observasi publik terdekat (±129 km). Dipengaruhi penurunan tanah Semarang. |
-| Nilai MSL web | Diisi manual oleh user dari halaman SRGI (setelah login) | Nilai MSL tidak tampil di HTML publik; dimuat setelah "Cari Data". |
+| Seri jam-jaman 2017–2026 di Rembang (**acuan utama**) | **Prediksi SRGI BIG stasiun RMBG** (provider `srgi_prediksi`) | Prediksi resmi BIG untuk stasiun itu sendiri. Diambil lewat tautan unduh "Prediksi" publik di halaman stasiun, **tanpa login**. |
+| Pembanding | **Prediksi EOT20** di titik RMBG (provider `harmonic`) | Model global terbuka, independen dari BIG. Tabel `01b_banding_pasut`. |
+| Cadangan bila unduhan otomatis ditolak | Folder CSV SRGI yang diunduh manual (provider `file`, `paths = ["folder"]`) | Semua CSV digabung, duplikat dibuang, celah tanggal (termasuk di awal/akhir rentang) dilaporkan. |
+| Pembanding observasi | IOC SLSMF Semarang (`sema`) | Lihat di bawah; tidak dipakai sebagai acuan Rembang. |
+
+### Tautan unduh Prediksi SRGI (temuan pengguna, dicek ulang)
+Tab "Prediksi Pasut" di `https://srgi.big.go.id/tides/rmbg` punya tautan unduh biasa (GET, tanpa token,
+tanpa login):
+`https://srgi.big.go.id/tides_data/prediksi/download/series?station=rmbg&start_date=2017-01-01&end_date=2017-01-30&timezone=UTC&datum=MSL&source=harmonic&interval_minutes=1`
+- Uji 1 bulan (18-12-2026): HTTP 200, `text/csv`, 43 200 baris per menit (30 hari), −0,660 s/d +0,669 m,
+  rata-rata −0,0008 m. Sama dengan file yang diunduh pengguna lewat browser.
+- Pilihan "1 Bulan" di situs = 30 hari (tanggal akhir = mulai + 29). Aplikasi memotong 2017-01-01 s/d
+  2026-12-31 per 30 hari tanpa celah (122 permintaan), berurutan, jeda 3 detik, cache gzip di
+  `output/cache/srgi/`.
+- Aturan: aplikasi tidak login, tidak melewati captcha/pembatasan. Jika respons bukan CSV, HTTP
+  4xx/5xx, atau berisi halaman login/captcha, proses **berhenti** dan melapor.
+- Bagian "Data Prediksi" yang lain (formulir dengan tujuan penggunaan + Syarat & Ketentuan, Non-Standard
+  Request) memang meminta login; itu tidak dipakai.
+- Uji Januari 2017: SRGI vs EOT20 (jam bulat) RMS selisih 0,030 m, maks 0,078 m, korelasi 0,997.
 
 ## Temuan per sumber
 

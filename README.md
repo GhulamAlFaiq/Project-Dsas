@@ -32,10 +32,12 @@ Lihat `projects/rembang/shoreline.toml`. Yang bisa diatur:
 - **Rentang tahun**, zona waktu tampilan (WIB = UTC+7).
 - **Batas awan AOI** (`max_cloud_aoi_pct`, mis. 10 atau 5), kelas SCL yang dianggap awan.
 - **Penyedia pasut** (`[tide.provider] type = ...`):
-  - `file` – CSV/TXT ekspor (mis. SRGI BIG setelah user login sendiri, atau data resmi BIG). Atur zona waktu file (UTC/WIB) dan satuan.
+  - `srgi_prediksi` – prediksi SRGI BIG per stasiun lewat tautan unduh Prediksi publik (tanpa login), per 30 hari, jeda antar permintaan, cache.
+  - `file` – CSV/TXT atau **folder** CSV (mis. unduhan manual SRGI, data resmi BIG). Atur zona waktu file (UTC/WIB) dan satuan; celah tanggal dilaporkan.
   - `ioc` – IOC Sea Level Monitoring (observasi publik).
   - `uhslc` – UHSLC hourly via ERDDAP (observasi publik).
   - `harmonic` – prediksi dari konstanta harmonik JSON (model global EOT20 via `tools/eot20_point.py`, hasil `analyse`, atau literatur).
+- **Pembanding pasut** (opsional): `[tide.comparison]` dengan tipe penyedia yang sama, mis. EOT20 → tabel `01b_banding_pasut` dan kolom pembanding di tabel 02 dan 04.
 - **Katalog**: `stac_api` (Earth Search: `https://earth-search.aws.element84.com/v1`, koleksi `sentinel-2-l2a`) atau `s3_static` (membaca item STAC langsung dari bucket publik `sentinel-cogs` di AWS, tanpa API).
 
 Keputusan sumber pasut untuk Rembang dan hasil risetnya: [docs/pasut.md](docs/pasut.md).

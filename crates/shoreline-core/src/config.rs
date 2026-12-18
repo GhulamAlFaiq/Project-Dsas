@@ -45,6 +45,10 @@ pub struct AoiConfig {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TideConfig {
     pub provider: TideProviderConfig,
+    /// Penyedia pembanding (opsional), mis. prediksi EOT20 di samping data utama
+    pub comparison: Option<TideProviderConfig>,
+    /// Label pembanding untuk tabel, mis. "EOT20"
+    pub comparison_label: Option<String>,
     /// Nilai MSL yang tercantum di web/sumber resmi (m), sebagai pembanding.
     pub reference_msl_web_m: Option<f64>,
     /// Keterangan asal nilai MSL web (mis. "SRGI BIG, halaman RMBG, diakses 2026-12-18")
@@ -74,6 +78,38 @@ pub enum TideProviderConfig {
     Uhslc(UhslcConfig),
     /// Prediksi dari konstanta harmonik (dari model global, literatur, atau analisis)
     Harmonic(HarmonicConfig),
+    /// Prediksi SRGI BIG lewat tautan unduh Prediksi publik (tanpa login)
+    #[serde(rename = "srgi_prediksi")]
+    SrgiPrediksi(SrgiConfig),
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SrgiConfig {
+    /// Kode stasiun SRGI, mis. "rmbg"
+    pub station: String,
+    /// "MSL", "LAT", atau "HAT"
+    #[serde(default = "default_srgi_datum")]
+    pub datum: String,
+    #[serde(default = "default_srgi_url")]
+    pub base_url: String,
+    /// Panjang potongan (hari) per permintaan; tombol "1 Bulan" di situs = 30 hari
+    #[serde(default = "default_srgi_chunk")]
+    pub chunk_days: u32,
+    /// Jeda antar permintaan (detik)
+    #[serde(default = "default_srgi_delay")]
+    pub delay_seconds: f64,
+}
+fn default_srgi_datum() -> String {
+    "MSL".into()
+}
+fn default_srgi_url() -> String {
+    "https://srgi.big.go.id/tides_data/prediksi/download".into()
+}
+fn default_srgi_chunk() -> u32 {
+    30
+}
+fn default_srgi_delay() -> f64 {
+    3.0
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -232,10 +268,16 @@ impl Config {
         if let Some(g) = cfg.aoi.geojson.as_mut() {
             fix(g);
         }
-        match &mut cfg.tide.provider {
-            TideProviderConfig::File(f) => f.paths.iter_mut().for_each(fix),
-            TideProviderConfig::Harmonic(h) => fix(&mut h.constants_file),
-            _ => {}
+        let mut provs: Vec<&mut TideProviderConfig> = vec![&mut cfg.tide.provider];
+        if let Some(c) = cfg.tide.comparison.as_mut() {
+            provs.push(c);
+        }
+        for pr in provs {
+            match pr {
+                TideProviderConfig::File(f) => f.paths.iter_mut().for_each(fix),
+                TideProviderConfig::Harmonic(h) => fix(&mut h.constants_file),
+                _ => {}
+            }
         }
         anyhow::ensure!(cfg.project.start_year <= cfg.project.end_year, "start_year > end_year");
         Ok((cfg, base))

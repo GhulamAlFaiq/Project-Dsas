@@ -39,13 +39,16 @@ pub fn parse_time(s: &str, fmt: Option<&str>) -> Option<NaiveDateTime> {
 }
 
 fn detect_delim(sample: &str) -> u8 {
-    let line = sample.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
+    // pemisah yang paling sering muncul di 50 baris pertama (kop file diabaikan)
+    let lines: Vec<&str> = sample.lines().filter(|l| !l.trim().is_empty()).take(50).collect();
+    let mut best = (0usize, b' ');
     for d in [b'\t', b';', b','] {
-        if line.as_bytes().contains(&d) {
-            return d;
+        let n = lines.iter().filter(|l| l.as_bytes().contains(&d)).count();
+        if n > best.0 {
+            best = (n, d);
         }
     }
-    b' '
+    best.1
 }
 
 fn col_index(headers: &[String], spec: Option<&String>, default: usize) -> usize {
@@ -69,7 +72,24 @@ pub fn load(cfg: &FileTideConfig, log: &mut RunLog) -> anyhow::Result<TideSeries
     let offset = Duration::seconds((cfg.utc_offset_hours * 3600.0) as i64);
     let mut points = Vec::new();
     let mut skipped = 0usize;
-    for path in &cfg.paths {
+    // folder -> semua *.csv / *.txt di dalamnya (urut nama)
+    let mut files = Vec::new();
+    for p in &cfg.paths {
+        if p.is_dir() {
+            let mut v: Vec<_> = std::fs::read_dir(p)?
+                .filter_map(|e| e.ok().map(|e| e.path()))
+                .filter(|x| matches!(x.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).as_deref(), Some("csv") | Some("txt")))
+                .collect();
+            v.sort();
+            anyhow::ensure!(!v.is_empty(), "folder {} tidak berisi file .csv/.txt", p.display());
+            files.extend(v);
+        } else {
+            files.push(p.clone());
+        }
+    }
+    for path in &files {
+        let mut headers: Vec<String> = Vec::new();
+        let n_before = points.len();
         let txt = std::fs::read_to_string(path).map_err(|e| anyhow::anyhow!("gagal membaca {}: {e}", path.display()))?;
         let delim = match cfg.delimiter.as_deref() {
             Some("\\t") | Some("tab") => b'\t',
@@ -82,7 +102,6 @@ pub fn load(cfg: &FileTideConfig, log: &mut RunLog) -> anyhow::Result<TideSeries
             .flexible(true)
             .trim(csv::Trim::All)
             .from_reader(txt.as_bytes());
-        let mut headers: Vec<String> = Vec::new();
         for rec in rdr.records() {
             let rec = rec?;
             let fields: Vec<String> = if delim == b' ' {
@@ -110,7 +129,8 @@ pub fn load(cfg: &FileTideConfig, log: &mut RunLog) -> anyhow::Result<TideSeries
             match (t, h) {
                 (Some(t), Some(h)) => points.push(TidePoint { time_utc: (t - offset).and_utc(), height_m: h * scale }),
                 _ => {
-                    if headers.is_empty() && points.is_empty() {
+                    // baris non-data sebelum data pertama: baris terakhir dianggap header kolom
+                    if points.len() == n_before {
                         headers = fields.clone();
                     } else {
                         skipped += 1;
@@ -118,10 +138,10 @@ pub fn load(cfg: &FileTideConfig, log: &mut RunLog) -> anyhow::Result<TideSeries
                 }
             }
         }
-        log.source("pasut", "file lokal", &path.display().to_string());
+        log.source("pasut", &format!("file lokal ({} baris data)", points.len() - n_before), &path.display().to_string());
     }
     anyhow::ensure!(!points.is_empty(), "tidak ada baris pasut yang terbaca dari file");
-    let mut notes = vec![format!("Zona waktu file: UTC{:+} jam, satuan {}", cfg.utc_offset_hours, cfg.unit)];
+    let mut notes = vec![format!("{} file dibaca", files.len()), format!("Zona waktu file: UTC{:+} jam, satuan {}", cfg.utc_offset_hours, cfg.unit)];
     if skipped > 0 {
         notes.push(format!("{skipped} baris dilewati (tidak dapat dibaca)"));
     }

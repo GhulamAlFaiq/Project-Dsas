@@ -3,6 +3,7 @@
 pub mod file;
 pub mod harmonic;
 pub mod ioc;
+pub mod srgi;
 pub mod uhslc;
 
 use chrono::{DateTime, Duration, NaiveDate, TimeZone, Utc};
@@ -40,6 +41,15 @@ impl TideSeries {
     /// dari jam bulat). Data asli 1 menit / 15 menit menjadi per jam.
     pub fn to_hourly(&self) -> TideSeries {
         use std::collections::BTreeMap;
+        // seri prediksi: ambil nilai sesaat tepat di jam bulat bila tersedia
+        if self.kind == "prediksi" {
+            let exact: Vec<TidePoint> = self.points.iter().filter(|p| p.time_utc.timestamp() % 3600 == 0 && p.height_m.is_finite()).cloned().collect();
+            if exact.len() * 2 >= self.points.len() / 60 && !exact.is_empty() {
+                let mut s = TideSeries { points: exact, ..self.clone() };
+                s.notes.push("Nilai jam-jaman = nilai prediksi sesaat tepat pada menit :00.".into());
+                return s;
+            }
+        }
         let mut buckets: BTreeMap<i64, (f64, usize)> = BTreeMap::new();
         for p in &self.points {
             if !p.height_m.is_finite() {
@@ -89,7 +99,18 @@ pub fn year_range(start_year: i32, end_year: i32) -> (DateTime<Utc>, DateTime<Ut
 
 /// Ambil seri pasut sesuai konfigurasi penyedia.
 pub fn fetch(cfg: &TideConfig, start: DateTime<Utc>, end: DateTime<Utc>, cache_dir: Option<std::path::PathBuf>, log: &mut RunLog) -> anyhow::Result<TideSeries> {
-    let mut s = match &cfg.provider {
+    fetch_provider(&cfg.provider, start, end, cache_dir, log)
+}
+
+pub fn fetch_provider(
+    prov: &TideProviderConfig,
+    start: DateTime<Utc>,
+    end: DateTime<Utc>,
+    cache_dir: Option<std::path::PathBuf>,
+    log: &mut RunLog,
+) -> anyhow::Result<TideSeries> {
+    let mut s = match prov {
+        TideProviderConfig::SrgiPrediksi(c) => srgi::fetch(c, start, end, cache_dir.map(|d| d.join("srgi")), log)?,
         TideProviderConfig::File(f) => file::load(f, log)?,
         TideProviderConfig::Ioc(c) => ioc::fetch_cached(c, start, end, cache_dir.map(|d| d.join("ioc")), log)?,
         TideProviderConfig::Uhslc(c) => uhslc::fetch(c, start, end, log)?,
@@ -174,4 +195,43 @@ pub fn qc_hourly(s: &mut TideSeries, k: f64, min_abs_m: f64, jump_m: f64) -> (us
         }
     }
     (n0 - s.points.len(), jumps)
+}
+
+/// Celah dalam seri jam-jaman terhadap rentang [start, end): termasuk bagian
+/// yang hilang di awal dan akhir. (awal celah, akhir celah, jumlah jam hilang).
+pub fn hourly_gaps(s: &TideSeries, start: DateTime<Utc>, end: DateTime<Utc>) -> Vec<(DateTime<Utc>, DateTime<Utc>, i64)> {
+    let mut out = Vec::new();
+    let Some(first) = s.points.first() else {
+        return vec![(start, end, (end - start).num_hours())];
+    };
+    if first.time_utc > start {
+        out.push((start, first.time_utc, (first.time_utc - start).num_hours()));
+    }
+    for w in s.points.windows(2) {
+        let h = (w[1].time_utc - w[0].time_utc).num_minutes();
+        if h > 60 {
+            out.push((w[0].time_utc, w[1].time_utc, h / 60 - 1));
+        }
+    }
+    let last = s.points.last().unwrap().time_utc;
+    let last_expected = end - Duration::hours(1);
+    if last < last_expected {
+        out.push((last, end, (last_expected - last).num_hours()));
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn gaps_include_edges() {
+        let (s, e) = year_range(2020, 2020);
+        let pts = (5..100).filter(|h| *h != 50).map(|h| TidePoint { time_utc: s + Duration::hours(h), height_m: 0.0 }).collect();
+        let ts = TideSeries { provider: "x".into(), kind: "prediksi".into(), station: "x".into(), datum: "x".into(), points: pts, notes: vec![] };
+        let g = hourly_gaps(&ts, s, e);
+        assert_eq!(g.len(), 3);
+        assert_eq!(g[0].2, 5);
+        assert_eq!(g[1].2, 1);
+    }
 }

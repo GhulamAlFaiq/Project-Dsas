@@ -53,6 +53,9 @@ pub struct Acquisition {
     pub diff_annual_m: Option<f64>,
     pub diff_web_msl_m: Option<f64>,
     pub tide_stage: String,
+    /// Tinggi pasut dari seri pembanding (mis. EOT20)
+    #[serde(default)]
+    pub cmp_tide_m: Option<f64>,
 }
 
 impl Project {
@@ -111,6 +114,7 @@ impl Project {
             TideProviderConfig::Ioc(_) => "ioc",
             TideProviderConfig::Uhslc(_) => "uhslc",
             TideProviderConfig::Harmonic(_) => "harmonic",
+            TideProviderConfig::SrgiPrediksi(_) => "srgi_prediksi",
         };
         log.param("pasut.penyedia", provider_desc);
         log.param("pasut.konfigurasi", serde_json::to_string(&self.cfg.tide.provider)?);
@@ -126,6 +130,16 @@ impl Project {
             }
             log.param("pasut.qc", "median bergerak 7 hari, ambang max(1,0 m; 8·1,4826·MAD), deteksi lompatan median bulanan > 0,3 m");
         }
+        let gaps = tide::hourly_gaps(&hourly, s, e);
+        let missing: i64 = gaps.iter().map(|g| g.2).sum();
+        if gaps.is_empty() {
+            hourly.notes.push("Cek celah: tidak ada jam yang hilang.".into());
+        } else {
+            let first: Vec<String> = gaps.iter().take(10).map(|g| format!("{} .. {} ({} jam)", g.0, g.1, g.2)).collect();
+            let m = format!("Cek celah: {} celah, total {} jam hilang. Pertama: {}", gaps.len(), missing, first.join("; "));
+            log.warn(&m);
+            hourly.notes.push(m);
+        }
         log.info(&format!("Pasut: {} titik mentah -> {} titik jam-jaman ({} .. {})", raw.points.len(), hourly.points.len(), hourly.points.first().unwrap().time_utc, hourly.points.last().unwrap().time_utc));
         self.save_state("tide_hourly.json", &hourly)?;
         let tzn = &self.cfg.project.local_tz_name;
@@ -139,10 +153,63 @@ impl Project {
         }
         t.notes.push(format!("Datum: {}", hourly.datum));
         t.notes.extend(hourly.notes.iter().cloned());
-        t.notes.push("Nilai jam-jaman = rata-rata data mentah dalam ±30 menit dari jam bulat.".into());
+        if hourly.kind != "prediksi" {
+            t.notes.push("Nilai jam-jaman = rata-rata data mentah dalam ±30 menit dari jam bulat.".into());
+        }
         self.save_table(&t)?;
+        // pembanding
+        if let Some(cp) = &self.cfg.tide.comparison {
+            let label = self.cmp_label();
+            log.param("pasut.pembanding", format!("{label}: {}", serde_json::to_string(cp)?));
+            let c = tide::fetch_provider(cp, s, e, Some(self.out.join("cache")), &mut log)?.to_hourly();
+            self.save_state("tide_hourly_cmp.json", &c)?;
+            let ct = self.comparison_table(&hourly, &c, &label);
+            self.save_table(&ct)?;
+        }
         self.save_log(&log)?;
         Ok(t)
+    }
+
+    fn cmp_label(&self) -> String {
+        self.cfg.tide.comparison_label.clone().unwrap_or_else(|| "pembanding".into())
+    }
+
+    /// Statistik per tahun: utama vs pembanding pada jam yang sama.
+    fn comparison_table(&self, main: &TideSeries, cmp: &TideSeries, label: &str) -> Table {
+        let mut t = Table::new(
+            "01b_banding_pasut",
+            &format!("Perbandingan seri pasut utama ({}) vs {}", main.station, label),
+            &[
+                ("tahun", 0),
+                ("jam_bersama", 0),
+                ("rata_utama_m", 4),
+                (&format!("rata_{}_m", label.to_lowercase()), 4),
+                ("rms_selisih_m", 4),
+                ("maks_abs_selisih_m", 4),
+                ("korelasi", 4),
+            ],
+        );
+        let cm: BTreeMap<i64, f64> = cmp.points.iter().map(|p| (p.time_utc.timestamp(), p.height_m)).collect();
+        let mut by: BTreeMap<String, Vec<(f64, f64)>> = BTreeMap::new();
+        for p in &main.points {
+            if let Some(v) = cm.get(&p.time_utc.timestamp()) {
+                by.entry(p.time_utc.year().to_string()).or_default().push((p.height_m, *v));
+                by.entry("semua".into()).or_default().push((p.height_m, *v));
+            }
+        }
+        for (y, v) in by {
+            let n = v.len() as f64;
+            let (ma, mb) = (v.iter().map(|x| x.0).sum::<f64>() / n, v.iter().map(|x| x.1).sum::<f64>() / n);
+            let rms = (v.iter().map(|x| (x.0 - x.1).powi(2)).sum::<f64>() / n).sqrt();
+            let mx = v.iter().map(|x| (x.0 - x.1).abs()).fold(0.0, f64::max);
+            let cov: f64 = v.iter().map(|x| (x.0 - ma) * (x.1 - mb)).sum();
+            let va: f64 = v.iter().map(|x| (x.0 - ma).powi(2)).sum();
+            let vb: f64 = v.iter().map(|x| (x.1 - mb).powi(2)).sum();
+            t.push(vec![y.into(), v.len().into(), ma.into(), mb.into(), rms.into(), mx.into(), (cov / (va * vb).sqrt()).into()]);
+        }
+        t.notes.push(format!("Utama: {} ({}, datum {}). Pembanding: {} – {} ({}, datum {}).", main.station, main.provider, main.datum, label, cmp.station, cmp.provider, cmp.datum));
+        t.notes.extend(cmp.notes.iter().cloned());
+        t
     }
 
     // ---------------- Langkah 2: rata-rata tahunan ----------------
@@ -168,9 +235,16 @@ impl Project {
                 ("sah", 0),
                 ("msl_web_m", 4),
                 ("selisih_vs_msl_web_m", 4),
+                (&format!("rata_{}_m", self.cmp_label().to_lowercase()), 4),
             ],
         );
+        let cmp_means: Option<Vec<AnnualMean>> = self
+            .load_state::<TideSeries>("tide_hourly_cmp.json")
+            .ok()
+            .filter(|_| self.cfg.tide.comparison.is_some())
+            .map(|c| annual_means(&c, self.cfg.project.start_year, self.cfg.project.end_year, self.cfg.tide.min_year_coverage_pct));
         for m in &means {
+            let cmean = cmp_means.as_ref().and_then(|v| v.iter().find(|x| x.year == m.year)).and_then(|x| x.mean_m);
             t.push(vec![
                 (m.year as i64).into(),
                 m.n_hours.into(),
@@ -183,6 +257,7 @@ impl Project {
                 (if m.valid { "ya" } else { "tidak (cakupan kurang)" }).into(),
                 web.into(),
                 m.mean_m.zip(web).map(|(a, b)| a - b).into(),
+                cmean.into(),
             ]);
         }
         // rata-rata keseluruhan
@@ -201,6 +276,7 @@ impl Project {
                 Cell::Empty,
                 web.into(),
                 web.map(|w| mean - w).into(),
+                Cell::Empty,
             ]);
         }
         t.notes.push(format!("Seri: {} – {} ({}), datum {}", series.provider, series.station, series.kind, series.datum));
@@ -340,6 +416,7 @@ impl Project {
     pub fn step_compare(&self) -> anyhow::Result<Table> {
         let mut log = self.load_log();
         let series: TideSeries = self.load_state("tide_hourly.json")?;
+        let cmp: Option<TideSeries> = if self.cfg.tide.comparison.is_some() { self.load_state("tide_hourly_cmp.json").ok() } else { None };
         let means: Vec<AnnualMean> = self.load_state("annual_means.json")?;
         let cands: Vec<Candidate> = self.load_state("candidates.json")?;
         let gap = Duration::minutes((self.cfg.tide.max_interp_gap_hours * 60.0) as i64);
@@ -367,6 +444,7 @@ impl Project {
                 diff_annual_m: h.zip(am).map(|(a, b)| a - b),
                 diff_web_msl_m: h.zip(web).map(|(a, b)| a - b),
                 tide_stage: stage,
+                cmp_tide_m: cmp.as_ref().and_then(|c| c.at(t, gap)),
             });
         }
         let missing = acqs.iter().filter(|a| a.tide_m.is_none()).count();
@@ -394,6 +472,13 @@ impl Project {
                 ("fase_pasut", 0),
             ],
         );
+        let lbl = self.cmp_label().to_lowercase();
+        if cmp.is_some() {
+            t.columns.push(format!("pasut_{lbl}_m"));
+            t.decimals.push(4);
+            t.columns.push(format!("selisih_utama_vs_{lbl}_m"));
+            t.decimals.push(4);
+        }
         for (i, a) in acqs.iter().enumerate() {
             t.push(vec![
                 ((i + 1) as i64).into(),
@@ -409,6 +494,11 @@ impl Project {
                 a.diff_web_msl_m.into(),
                 a.tide_stage.clone().into(),
             ]);
+            if cmp.is_some() {
+                let row = t.rows.last_mut().unwrap();
+                row.push(a.cmp_tide_m.into());
+                row.push(a.tide_m.zip(a.cmp_tide_m).map(|(x, y)| x - y).into());
+            }
         }
         t.notes.push(format!(
             "Waktu akuisisi dari metadata STAC (UTC). {} = UTC{:+}. Pasut diinterpolasi linear dari seri jam-jaman ({} – {}).",
@@ -446,7 +536,7 @@ impl Project {
     pub fn export(&self) -> anyhow::Result<PathBuf> {
         let log = self.load_log();
         let mut tables = Vec::new();
-        for n in ["01_pasut_jam", "02_rata_tahunan", "03_citra_lolos_sortir", "03a_katalog_semua", "04_pasut_saat_akuisisi", "05_ndwi_otsu"] {
+        for n in ["01_pasut_jam", "01b_banding_pasut", "02_rata_tahunan", "03_citra_lolos_sortir", "03a_katalog_semua", "04_pasut_saat_akuisisi", "05_ndwi_otsu"] {
             if let Ok(t) = Table::read_json(&self.state(&format!("table_{n}.json"))) {
                 tables.push(t);
             }
