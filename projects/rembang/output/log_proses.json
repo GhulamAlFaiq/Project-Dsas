@@ -43,6 +43,42 @@
       "description": "prediksi harmonik (EOT20 (DGFI-TUM, doi:10.17882/79489) di lon 111.548, lat -6.63276 (RMBG Rembang (SRGI BIG)))",
       "location": "konstanta_rembang.json",
       "accessed_utc": "2026-12-18T19:52:13.173876589Z"
+    },
+    {
+      "step": "katalog",
+      "description": "Item STAC statis Sentinel-2 L2A COG (AWS Open Data: sentinel-cogs)",
+      "location": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs",
+      "accessed_utc": "2026-12-18T19:58:35.259745254Z"
+    },
+    {
+      "step": "air",
+      "description": "Band Sentinel-2 L2A COG (potongan AOI)",
+      "location": "lihat citra/<id>/info.json",
+      "accessed_utc": "2026-12-18T20:15:57.221108279Z"
+    },
+    {
+      "step": "dsas",
+      "description": "Lapisan siap DSAS/QGIS (baseline, transek, titik potong, prediksi)",
+      "location": "output/dsas",
+      "accessed_utc": "2026-12-18T20:19:07.676049216Z"
+    },
+    {
+      "step": "air",
+      "description": "Band Sentinel-2 L2A COG (potongan AOI)",
+      "location": "lihat citra/<id>/info.json",
+      "accessed_utc": "2026-12-18T20:27:05.882126667Z"
+    },
+    {
+      "step": "dsas",
+      "description": "Lapisan siap DSAS/QGIS (baseline, transek, titik potong, prediksi)",
+      "location": "output/dsas",
+      "accessed_utc": "2026-12-18T20:27:24.233843661Z"
+    },
+    {
+      "step": "dsas",
+      "description": "Lapisan siap DSAS/QGIS (baseline, transek, titik potong, prediksi)",
+      "location": "output/dsas",
+      "accessed_utc": "2026-12-18T20:28:35.832271674Z"
     }
   ],
   "parameters": [
@@ -213,6 +249,202 @@
     [
       "banding.celah_interpolasi_maks_jam",
       "2"
+    ],
+    [
+      "aoi",
+      "GeoJSON aoi_ndwi_rembang.geojson"
+    ],
+    [
+      "aoi.bbox",
+      "[111.21880245202301, -6.926683234349562, 111.73544690461867, -6.59166200974478]"
+    ],
+    [
+      "citra.katalog",
+      "{\"type\":\"s3_static\",\"bucket_url\":\"https://sentinel-cogs.s3.us-west-2.amazonaws.com\",\"prefix\":\"sentinel-s2-l2a-cogs\"}"
+    ],
+    [
+      "citra.awan_aoi_maks_pct",
+      "10"
+    ],
+    [
+      "citra.saring_awal_awan_petak_pct",
+      "80"
+    ],
+    [
+      "citra.kelas_awan_scl",
+      "[3, 8, 9, 10]"
+    ],
+    [
+      "citra.overview_scl",
+      "1"
+    ],
+    [
+      "citra.min_valid_aoi_pct",
+      "90"
+    ],
+    [
+      "banding.celah_interpolasi_maks_jam",
+      "2"
+    ],
+    [
+      "pilih.kriteria",
+      "min |pasut − rata tahunan|, lalu awan AOI terkecil dalam toleransi 0.05 m"
+    ],
+    [
+      "air.indeks",
+      "NDWI McFeeters = (green - nir) / (green + nir)"
+    ],
+    [
+      "air.ambang",
+      "Otsu, 256 kelas, NDWI ∈ [-1, 1], hanya piksel AOI bebas awan (SCL)"
+    ],
+    [
+      "air.overview",
+      "0"
+    ],
+    [
+      "air.aoi",
+      "GeoJSON aoi_ndwi_rembang.geojson bbox [111.21880245202301, -6.926683234349562, 111.73544690461867, -6.59166200974478]"
+    ],
+    [
+      "garis.laut",
+      "komponen air terhubung (north) setelah bukaan r=1 px; pulau < 50 px diisi"
+    ],
+    [
+      "garis.metode",
+      "kontur NDWI pada ambang Otsu (marching squares subpiksel), Douglas-Peucker 0,5 m"
+    ],
+    [
+      "garis.panjang_min_m",
+      "300"
+    ],
+    [
+      "garis.ketidakpastian",
+      "sqrt(piksel 10² + koregistrasi 5² + (|Δpasut|/tanβ)²), tanβ = tidak dipakai"
+    ],
+    [
+      "garis.laut",
+      "komponen air terhubung (north) setelah bukaan r=1 px; pulau < 50 px diisi"
+    ],
+    [
+      "garis.metode",
+      "kontur NDWI pada ambang Otsu (marching squares subpiksel), Douglas-Peucker 0,5 m"
+    ],
+    [
+      "garis.panjang_min_m",
+      "300"
+    ],
+    [
+      "garis.penutupan_r_px",
+      "2"
+    ],
+    [
+      "garis.buang_garis_tertutup",
+      "true"
+    ],
+    [
+      "garis.jalur_awan_scl_px",
+      "3"
+    ],
+    [
+      "garis.ketidakpastian",
+      "sqrt(piksel 10² + koregistrasi 5² + (|Δpasut|/tanβ)²), tanβ = tidak dipakai"
+    ],
+    [
+      "dsas.baseline",
+      "garis pantai 2023 (S2B_49MEN_20230910_0_L2A) dihaluskan 1000 m, digeser 300 m ke darat"
+    ],
+    [
+      "dsas.transek",
+      "jarak 50 m, panjang 1500 m, perpotongan seaward"
+    ],
+    [
+      "dsas.statistik",
+      "SCE, NSM, EPR(+ECI), LRR(+LR2, LSE, LCI), WLR(w=1/u²; +WR2, WSE, WCI); kepercayaan 95%; min 3 garis untuk regresi"
+    ],
+    [
+      "dsas.kalman",
+      "model posisi–laju, laju awal dari LRR, derau proses q = 0.5 m²/th³, R = UNCY²"
+    ],
+    [
+      "pilih.kriteria",
+      "bulan pilihan [6, 7, 8, 9, 10, 11] (musim sama), lalu min |pasut − rata tahunan|, lalu awan AOI terkecil dalam toleransi 0.05 m"
+    ],
+    [
+      "air.indeks",
+      "NDWI McFeeters = (green - nir) / (green + nir)"
+    ],
+    [
+      "air.ambang",
+      "Otsu, 256 kelas, NDWI ∈ [-1, 1], hanya piksel AOI bebas awan (SCL)"
+    ],
+    [
+      "air.overview",
+      "0"
+    ],
+    [
+      "air.aoi",
+      "GeoJSON aoi_ndwi_rembang.geojson bbox [111.21880245202301, -6.926683234349562, 111.73544690461867, -6.59166200974478]"
+    ],
+    [
+      "garis.laut",
+      "komponen air terhubung (north) setelah bukaan r=1 px; pulau < 50 px diisi"
+    ],
+    [
+      "garis.metode",
+      "kontur NDWI pada ambang Otsu (marching squares subpiksel), Douglas-Peucker 0,5 m"
+    ],
+    [
+      "garis.panjang_min_m",
+      "300"
+    ],
+    [
+      "garis.penutupan_r_px",
+      "2"
+    ],
+    [
+      "garis.buang_garis_tertutup",
+      "true"
+    ],
+    [
+      "garis.jalur_awan_scl_px",
+      "3"
+    ],
+    [
+      "garis.ketidakpastian",
+      "sqrt(piksel 10² + koregistrasi 5² + (|Δpasut|/tanβ)²), tanβ = tidak dipakai"
+    ],
+    [
+      "dsas.baseline",
+      "garis pantai 2023 (S2B_49MEN_20230910_0_L2A) dihaluskan 1000 m, digeser 300 m ke darat"
+    ],
+    [
+      "dsas.transek",
+      "jarak 50 m, panjang 1500 m, arah dihaluskan 2500 m, perpotongan seaward; transek bersilangan ditandai dan tidak dipakai di ringkasan"
+    ],
+    [
+      "dsas.statistik",
+      "SCE, NSM, EPR(+ECI), LRR(+LR2, LSE, LCI), WLR(w=1/u²; +WR2, WSE, WCI); kepercayaan 95%; min 3 garis untuk regresi"
+    ],
+    [
+      "dsas.kalman",
+      "model posisi–laju, laju awal dari LRR, derau proses q = 0.5 m²/th³, R = UNCY²"
+    ],
+    [
+      "dsas.baseline",
+      "garis pantai 2023 (S2B_49MEN_20230910_0_L2A) dihaluskan 1000 m, digeser 300 m ke darat"
+    ],
+    [
+      "dsas.transek",
+      "jarak 50 m, panjang 1500 m, arah dihaluskan 2500 m, perpotongan seaward; transek bersilangan ditandai dan tidak dipakai di ringkasan"
+    ],
+    [
+      "dsas.statistik",
+      "SCE, NSM, EPR(+ECI), LRR(+LR2, LSE, LCI), WLR(w=1/u²; +WR2, WSE, WCI); kepercayaan 95%; min 3 garis untuk regresi"
+    ],
+    [
+      "dsas.kalman",
+      "model posisi–laju, laju awal dari LRR, derau proses q = 0.5 m²/th³, R = UNCY²"
     ]
   ],
   "warnings": [],
@@ -229,6 +461,66 @@
     "512 item lolos saring awal awan petak ≤ 80%; menghitung awan di AOI dari SCL...",
     "Lolos sortir: 123 dari 714 (data SCL diunduh 390.1 MB)",
     "Pasut: 87648 titik mentah -> 87648 titik jam-jaman (2017-01-01 00:00:00 UTC .. 2026-12-31 23:00:00 UTC)",
-    "Pasut: 87648 titik mentah -> 87648 titik jam-jaman (2017-01-01 00:00:00 UTC .. 2026-12-31 23:00:00 UTC)"
+    "Pasut: 87648 titik mentah -> 87648 titik jam-jaman (2017-01-01 00:00:00 UTC .. 2026-12-31 23:00:00 UTC)",
+    "Petak MGRS yang menutupi AOI: 49MEN",
+    "992 folder item ditemukan di bucket; membaca metadata STAC...",
+    "Katalog: 714 item Sentinel-2 L2A (setelah buang duplikat)",
+    "512 item lolos saring awal awan petak ≤ 80%; menghitung awan di AOI dari SCL...",
+    "Lolos sortir: 119 dari 714 (data SCL diunduh 451.4 MB)",
+    "Pemilihan otomatis 1 citra/tahun (atas delegasi user): S2B_49MEN_20171001_0_L2A, S2B_49MEN_20180429_0_L2A, S2B_49MEN_20190911_1_L2A, S2B_49MEN_20200826_1_L2A, S2A_49MEN_20211005_1_L2A, S2B_49MEN_20220915_0_L2A, S2B_49MEN_20230910_0_L2A, S2B_49MEN_20240914_0_L2A, S2C_49MEN_20250815_0_L2A, S2C_49MEN_20260313_0_L2A",
+    "NDWI S2B_49MEN_20171001_0_L2A: selesai",
+    "NDWI S2B_49MEN_20180429_0_L2A: selesai",
+    "NDWI S2B_49MEN_20190911_1_L2A: selesai",
+    "NDWI S2B_49MEN_20200826_1_L2A: selesai",
+    "NDWI S2A_49MEN_20211005_1_L2A: selesai",
+    "NDWI S2B_49MEN_20220915_0_L2A: selesai",
+    "NDWI S2B_49MEN_20230910_0_L2A: selesai",
+    "NDWI S2B_49MEN_20240914_0_L2A: selesai",
+    "NDWI S2C_49MEN_20250815_0_L2A: selesai",
+    "NDWI S2C_49MEN_20260313_0_L2A: selesai",
+    "garis pantai 2017 (S2B_49MEN_20171001_0_L2A): 25 segmen, 124.4 km",
+    "garis pantai 2018 (S2B_49MEN_20180429_0_L2A): 7 segmen, 87.5 km",
+    "garis pantai 2019 (S2B_49MEN_20190911_1_L2A): 15 segmen, 86.2 km",
+    "garis pantai 2020 (S2B_49MEN_20200826_1_L2A): 11 segmen, 86.1 km",
+    "garis pantai 2021 (S2A_49MEN_20211005_1_L2A): 8 segmen, 114.2 km",
+    "garis pantai 2022 (S2B_49MEN_20220915_0_L2A): 6 segmen, 90.7 km",
+    "garis pantai 2023 (S2B_49MEN_20230910_0_L2A): 7 segmen, 94.0 km",
+    "garis pantai 2024 (S2B_49MEN_20240914_0_L2A): 11 segmen, 89.8 km",
+    "garis pantai 2025 (S2C_49MEN_20250815_0_L2A): 7 segmen, 85.4 km",
+    "garis pantai 2026 (S2C_49MEN_20260313_0_L2A): 25 segmen, 80.5 km",
+    "garis pantai 2017 (S2B_49MEN_20171001_0_L2A): 13 segmen, 90.4 km",
+    "garis pantai 2018 (S2B_49MEN_20180429_0_L2A): 3 segmen, 77.6 km",
+    "garis pantai 2019 (S2B_49MEN_20190911_1_L2A): 10 segmen, 75.3 km",
+    "garis pantai 2020 (S2B_49MEN_20200826_1_L2A): 5 segmen, 75.1 km",
+    "garis pantai 2021 (S2A_49MEN_20211005_1_L2A): 4 segmen, 84.8 km",
+    "garis pantai 2022 (S2B_49MEN_20220915_0_L2A): 3 segmen, 80.0 km",
+    "garis pantai 2023 (S2B_49MEN_20230910_0_L2A): 1 segmen, 79.8 km",
+    "garis pantai 2024 (S2B_49MEN_20240914_0_L2A): 6 segmen, 76.4 km",
+    "garis pantai 2025 (S2C_49MEN_20250815_0_L2A): 5 segmen, 75.9 km",
+    "garis pantai 2026 (S2C_49MEN_20260313_0_L2A): 23 segmen, 69.6 km",
+    "DSAS-app: 1 baseline, 1434 transek, 1434 dengan LRR",
+    "Pemilihan otomatis 1 citra/tahun (atas delegasi user): S2B_49MEN_20171001_0_L2A, S2A_49MEN_20181011_0_L2A, S2B_49MEN_20190911_1_L2A, S2B_49MEN_20200826_1_L2A, S2A_49MEN_20211005_1_L2A, S2B_49MEN_20220915_0_L2A, S2B_49MEN_20230910_0_L2A, S2B_49MEN_20240914_0_L2A, S2C_49MEN_20250815_0_L2A, S2B_49MEN_20260914_0_L2A",
+    "NDWI S2B_49MEN_20171001_0_L2A: selesai",
+    "NDWI S2A_49MEN_20181011_0_L2A: selesai",
+    "NDWI S2B_49MEN_20190911_1_L2A: selesai",
+    "NDWI S2B_49MEN_20200826_1_L2A: selesai",
+    "NDWI S2A_49MEN_20211005_1_L2A: selesai",
+    "NDWI S2B_49MEN_20220915_0_L2A: selesai",
+    "NDWI S2B_49MEN_20230910_0_L2A: selesai",
+    "NDWI S2B_49MEN_20240914_0_L2A: selesai",
+    "NDWI S2C_49MEN_20250815_0_L2A: selesai",
+    "NDWI S2B_49MEN_20260914_0_L2A: selesai",
+    "garis pantai 2017 (S2B_49MEN_20171001_0_L2A): 13 segmen, 90.4 km",
+    "garis pantai 2018 (S2A_49MEN_20181011_0_L2A): 17 segmen, 63.4 km",
+    "garis pantai 2019 (S2B_49MEN_20190911_1_L2A): 10 segmen, 75.3 km",
+    "garis pantai 2020 (S2B_49MEN_20200826_1_L2A): 5 segmen, 75.1 km",
+    "garis pantai 2021 (S2A_49MEN_20211005_1_L2A): 4 segmen, 84.8 km",
+    "garis pantai 2022 (S2B_49MEN_20220915_0_L2A): 3 segmen, 80.0 km",
+    "garis pantai 2023 (S2B_49MEN_20230910_0_L2A): 1 segmen, 79.8 km",
+    "garis pantai 2024 (S2B_49MEN_20240914_0_L2A): 6 segmen, 76.4 km",
+    "garis pantai 2025 (S2C_49MEN_20250815_0_L2A): 5 segmen, 75.9 km",
+    "garis pantai 2026 (S2B_49MEN_20260914_0_L2A): 8 segmen, 76.2 km",
+    "DSAS-app: 1 baseline, 1434 transek, 1283 dengan LRR",
+    "DSAS-app: 1 baseline, 1434 transek, 1283 dengan LRR"
   ]
 }

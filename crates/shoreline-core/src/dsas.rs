@@ -336,6 +336,9 @@ pub struct Transect {
     /// arah satuan ke laut
     pub dir: [f64; 2],
     pub length_m: f64,
+    /// bersilangan dengan transek lain (dikeluarkan dari ringkasan, hindcast, prediksi)
+    #[serde(default)]
+    pub crossing: bool,
     /// (indeks garis pantai, jarak dari baseline)
     pub hits: Vec<(usize, f64)>,
 }
@@ -400,7 +403,8 @@ pub fn build_transects(
         let bid = baselines.len();
         // transek tiap `spacing` sepanjang baseline; arah = normal laut baseline (dihaluskan lagi)
         let bn_raw = left_normals(&base);
-        let bn: Vec<[f64; 2]> = smooth(&bn_raw.iter().map(|n| [n[0] * sign, n[1] * sign]).collect::<Vec<_>>(), k)
+        let kt = ((cfg.transect_smooth_m / step) / 2.0).round() as usize;
+        let bn: Vec<[f64; 2]> = smooth(&bn_raw.iter().map(|n| [n[0] * sign, n[1] * sign]).collect::<Vec<_>>(), kt)
             .into_iter()
             .map(|n| {
                 let l = norm(n).max(1e-9);
@@ -423,12 +427,34 @@ pub fn build_transects(
             let o = [base[j][0] + f * (base[j + 1][0] - base[j][0]), base[j][1] + f * (base[j + 1][1] - base[j][1])];
             let d = [bn[j][0] + f * (bn[j + 1][0] - bn[j][0]), bn[j][1] + f * (bn[j + 1][1] - bn[j][1])];
             let l = norm(d).max(1e-9);
-            transects.push(Transect { id: transects.len() + 1, base_id: bid + 1, chainage_m: s, origin: o, dir: [d[0] / l, d[1] / l], length_m: cfg.transect_length_m, hits: Vec::new() });
+            transects.push(Transect { id: transects.len() + 1, base_id: bid + 1, chainage_m: s, origin: o, dir: [d[0] / l, d[1] / l], length_m: cfg.transect_length_m, crossing: false, hits: Vec::new() });
             s += cfg.transect_spacing_m;
         }
         baselines.push(base);
     }
     (baselines, transects)
+}
+
+/// Tandai transek yang bersilangan dengan transek lain di baseline yang sama.
+pub fn flag_crossings(tr: &mut [Transect]) {
+    let n = tr.len();
+    let mut flag = vec![false; n];
+    for i in 0..n {
+        let (a, b) = (tr[i].origin, tr[i].at(tr[i].length_m));
+        for j in i + 1..n.min(i + 80) {
+            if tr[j].base_id != tr[i].base_id {
+                break;
+            }
+            let (c, d) = (tr[j].origin, tr[j].at(tr[j].length_m));
+            if seg_intersect(a, sub(b, a), c, sub(d, c)).is_some() {
+                flag[i] = true;
+                flag[j] = true;
+            }
+        }
+    }
+    for (t, f) in tr.iter_mut().zip(flag) {
+        t.crossing = f;
+    }
 }
 
 pub fn intersect_all(transects: &mut [Transect], shorelines: &[Shoreline], seaward_most: bool) {
@@ -508,7 +534,7 @@ pub fn run(p: &Project) -> anyhow::Result<Vec<Table>> {
     let mut log = p.load_log();
 
     // acuan baseline: garis pantai terpanjang (paling sedikit terputus)
-    let ref_i = (0..shorelines.len()).max_by(|&a, &b| shorelines[a].length_m().partial_cmp(&shorelines[b].length_m()).unwrap()).unwrap();
+    let ref_i = reference_index(&shorelines, cfg.baseline_reference_year);
     let rs = &shorelines[ref_i];
     let mask = read_mask(p, &rs.image_id).ok();
     let probe = |pt: [f64; 2], n: [f64; 2]| -> i32 {
@@ -528,10 +554,12 @@ pub fn run(p: &Project) -> anyhow::Result<Vec<Table>> {
         }
     };
     let (baselines, mut transects) = build_transects(&rs.lines, cfg, &probe);
+    flag_crossings(&mut transects);
+    let n_cross = transects.iter().filter(|t| t.crossing).count();
     anyhow::ensure!(!transects.is_empty(), "tidak ada transek (garis pantai acuan terlalu pendek?)");
     intersect_all(&mut transects, &shorelines, cfg.intersection != "landward");
     log.param("dsas.baseline", format!("garis pantai {} ({}) dihaluskan {} m, digeser {} m ke darat", rs.year, rs.image_id, cfg.baseline_smooth_m, cfg.baseline_offset_m));
-    log.param("dsas.transek", format!("jarak {} m, panjang {} m, perpotongan {}", cfg.transect_spacing_m, cfg.transect_length_m, cfg.intersection));
+    log.param("dsas.transek", format!("jarak {} m, panjang {} m, arah dihaluskan {} m, perpotongan {}; transek bersilangan ditandai dan tidak dipakai di ringkasan", cfg.transect_spacing_m, cfg.transect_length_m, cfg.transect_smooth_m, cfg.intersection));
     log.param("dsas.statistik", format!("SCE, NSM, EPR(+ECI), LRR(+LR2, LSE, LCI), WLR(w=1/u²; +WR2, WSE, WCI); kepercayaan {}%; min {} garis untuk regresi", cfg.confidence_pct, cfg.min_shorelines));
     log.param("dsas.kalman", format!("model posisi–laju, laju awal dari LRR, derau proses q = {} m²/th³, R = UNCY²", cfg.kalman_q));
 
@@ -556,7 +584,7 @@ pub fn run(p: &Project) -> anyhow::Result<Vec<Table>> {
             ("SCE_m", 2), ("NSM_m", 2), ("EPR_m_th", 3), ("ECI_m_th", 3),
             ("LRR_m_th", 3), ("LR2", 3), ("LSE_m", 2), (&format!("LCI{ci_lbl}_m_th"), 3),
             ("WLR_m_th", 3), ("WR2", 3), ("WSE", 3), (&format!("WCI{ci_lbl}_m_th"), 3),
-            ("kelas_LRR", 0), ("signifikansi_LRR", 0),
+            ("kelas_LRR", 0), ("signifikansi_LRR", 0), ("bersilangan", 0),
         ],
     );
     let mut all_rates = Vec::new();
@@ -566,6 +594,7 @@ pub fn run(p: &Project) -> anyhow::Result<Vec<Table>> {
         Field::Num("LRR".into(), 10, 3), Field::Num("LR2".into(), 8, 3), Field::Num("LSE".into(), 10, 2), Field::Num(format!("LCI{ci_lbl}"), 10, 3),
         Field::Num("WLR".into(), 10, 3), Field::Num("WR2".into(), 8, 3), Field::Num("WSE".into(), 10, 3), Field::Num(format!("WCI{ci_lbl}"), 10, 3),
         Field::Text("KELAS".into(), 24),
+        Field::Text("SILANG".into(), 5),
     ]);
     for t in &transects {
         let o = obs_of(t, None);
@@ -581,7 +610,7 @@ pub fn run(p: &Project) -> anyhow::Result<Vec<Table>> {
             g(r.sce), g(r.nsm), g(r.epr), g(r.eci),
             lr.as_ref().map(|x| x.slope).into(), lr.as_ref().map(|x| x.r2).into(), lr.as_ref().map(|x| x.se_est).into(), lr.as_ref().map(|x| x.ci).into(),
             wr.as_ref().map(|x| x.slope).into(), wr.as_ref().map(|x| x.r2).into(), wr.as_ref().map(|x| x.se_est).into(), wr.as_ref().map(|x| x.ci).into(),
-            kelas.into(), lr.as_ref().map(signif).unwrap_or("-").into(),
+            kelas.into(), lr.as_ref().map(signif).unwrap_or("-").into(), if t.crossing { "ya" } else { "tidak" }.into(),
         ]);
         let v = |x: f64| -> Val { if n_ok { x.into() } else { Val::N(None) } };
         tl.push(
@@ -592,6 +621,7 @@ pub fn run(p: &Project) -> anyhow::Result<Vec<Table>> {
                 lr.as_ref().map(|x| x.slope).into(), lr.as_ref().map(|x| x.r2).into(), lr.as_ref().map(|x| x.se_est).into(), lr.as_ref().map(|x| x.ci).into(),
                 wr.as_ref().map(|x| x.slope).into(), wr.as_ref().map(|x| x.r2).into(), wr.as_ref().map(|x| x.se_est).into(), wr.as_ref().map(|x| x.ci).into(),
                 kelas.into(),
+                if t.crossing { "ya" } else { "tidak" }.into(),
             ],
         );
         all_rates.push(r);
@@ -614,7 +644,8 @@ pub fn run(p: &Project) -> anyhow::Result<Vec<Table>> {
     }
 
     // ---------- tabel 08: ringkasan ----------
-    let pick = |f: &dyn Fn(&Rates) -> Option<f64>| -> Vec<f64> { all_rates.iter().filter_map(f).filter(|v| v.is_finite()).collect() };
+    let used: Vec<&Rates> = all_rates.iter().zip(&transects).filter(|(_, t)| !t.crossing).map(|(r, _)| r).collect();
+    let pick = |f: &dyn Fn(&Rates) -> Option<f64>| -> Vec<f64> { used.iter().map(|r| *r).filter_map(f).filter(|v| v.is_finite()).collect() };
     let nsm = pick(&|r| if r.n >= 2 { Some(r.nsm) } else { None });
     let epr = pick(&|r| if r.n >= 2 { Some(r.epr) } else { None });
     let lrr = pick(&|r| r.lrr.as_ref().map(|x| x.slope));
@@ -627,19 +658,38 @@ pub fn run(p: &Project) -> anyhow::Result<Vec<Table>> {
         let pos = 100.0 * v.iter().filter(|x| **x > 0.0).count() as f64 / v.len().max(1) as f64;
         t8.push(vec![name.into(), v.len().into(), m.into(), mn.into(), mx.into(), sd.into(), if name.starts_with("SCE") { Cell::Empty } else { neg.into() }, if name.starts_with("SCE") { Cell::Empty } else { pos.into() }]);
     }
-    t8.notes.push(format!("Total transek dibuat: {}; transek dengan ≥ {} garis pantai (LRR): {}.", transects.len(), cfg.min_shorelines, lrr.len()));
-    let sig_e = all_rates.iter().filter(|r| r.lrr.as_ref().is_some_and(|x| signif(x) == "abrasi signifikan")).count();
-    let sig_a = all_rates.iter().filter(|r| r.lrr.as_ref().is_some_and(|x| signif(x) == "akresi signifikan")).count();
+    t8.notes.push(format!(
+        "Total transek dibuat: {}; bersilangan (dikeluarkan dari ringkasan, hindcast, prediksi): {n_cross}; dipakai dengan ≥ {} garis pantai (LRR): {}.",
+        transects.len(),
+        cfg.min_shorelines,
+        lrr.len()
+    ));
+    if shorelines.iter().all(|s| (s.uncertainty_m - shorelines[0].uncertainty_m).abs() < 1e-9) {
+        t8.notes.push("Semua garis pantai memiliki UNCY sama, sehingga WLR = LRR (bobot seragam).".into());
+    }
+    let sig_e = used.iter().filter(|r| r.lrr.as_ref().is_some_and(|x| signif(x) == "abrasi signifikan")).count();
+    let sig_a = used.iter().filter(|r| r.lrr.as_ref().is_some_and(|x| signif(x) == "akresi signifikan")).count();
     t8.notes.push(format!("LRR signifikan ({}%): abrasi {} transek, akresi {} transek.", cfg.confidence_pct, sig_e, sig_a));
     let mut t8b = Table::new("08b_kelas_laju", "Sebaran kelas laju LRR", &[("kelas_LRR_m_th", 0), ("jumlah_transek", 0), ("persen", 1), ("panjang_pantai_km", 2)]);
     for c in CLASSES {
-        let n = all_rates.iter().filter(|r| r.lrr.as_ref().is_some_and(|x| class_of(x.slope) == c)).count();
+        let n = used.iter().filter(|r| r.lrr.as_ref().is_some_and(|x| class_of(x.slope) == c)).count();
         t8b.push(vec![c.into(), n.into(), (100.0 * n as f64 / lrr.len().max(1) as f64).into(), (n as f64 * cfg.transect_spacing_m / 1000.0).into()]);
     }
+    // transek ekstrem untuk dicek manual (dermaga, muara, reklamasi, tambak)
+    let mut t8c = Table::new("08c_transek_ekstrem", "20 transek dengan |LRR| terbesar (perlu dicek visual)", &[("peringkat", 0), ("transect_id", 0), ("lon", 6), ("lat", 6), ("LRR_m_th", 3), ("LR2", 3), ("NSM_m", 2), ("SCE_m", 2), ("n_garis", 0)]);
+    let mut ext: Vec<usize> = (0..transects.len()).filter(|&i| !transects[i].crossing && all_rates[i].lrr.is_some()).collect();
+    ext.sort_by(|&a, &b| all_rates[b].lrr.as_ref().unwrap().slope.abs().partial_cmp(&all_rates[a].lrr.as_ref().unwrap().slope.abs()).unwrap());
+    for (k, &i) in ext.iter().take(20).enumerate() {
+        let (lon, lat) = lonlat(epsg, transects[i].origin);
+        let r = &all_rates[i];
+        let l = r.lrr.as_ref().unwrap();
+        t8c.push(vec![(k + 1).into(), transects[i].id.into(), lon.into(), lat.into(), l.slope.into(), l.r2.into(), r.nsm.into(), r.sce.into(), r.n.into()]);
+    }
+    t8c.notes.push("Koordinat = titik awal transek di baseline. Periksa di citra/GIS apakah perubahan nyata (reklamasi, abrasi) atau artefak (dermaga, muara, tambak, awan).".into());
     // per km sepanjang baseline
     let mut t8a = Table::new("08a_ringkasan_per_km", "Rata-rata laju per segmen 1 km sepanjang baseline", &[("baseline_id", 0), ("km_ke", 0), ("lon_tengah", 6), ("lat_tengah", 6), ("jumlah_transek", 0), ("NSM_rata_m", 2), ("EPR_rata_m_th", 3), ("LRR_rata_m_th", 3), ("LRR_min_m_th", 3), ("LRR_maks_m_th", 3)]);
     let mut groups: std::collections::BTreeMap<(usize, i64), Vec<usize>> = Default::default();
-    for (i, t) in transects.iter().enumerate() {
+    for (i, t) in transects.iter().enumerate().filter(|(_, t)| !t.crossing) {
         groups.entry((t.base_id, (t.chainage_m / 1000.0).floor() as i64)).or_default().push(i);
     }
     for ((b, km), ix) in groups {
@@ -662,7 +712,7 @@ pub fn run(p: &Project) -> anyhow::Result<Vec<Table>> {
     );
     let mut res: HashMap<i32, (Vec<f64>, Vec<f64>)> = HashMap::new();
     let mut inside: HashMap<i32, (usize, usize)> = HashMap::new();
-    for t in &transects {
+    for t in transects.iter().filter(|t| !t.crossing) {
         let train = obs_of(t, Some(tr));
         if train.len() < cfg.min_shorelines {
             continue;
@@ -690,31 +740,35 @@ pub fn run(p: &Project) -> anyhow::Result<Vec<Table>> {
     let mut t9 = Table::new(
         "09_hindcast",
         &format!("Uji hindcast: model dilatih {}–{}, diuji terhadap garis pantai {}–{}", tr[0], tr[1], te[0], te[1]),
-        &[("tahun_uji", 0), ("jumlah_transek", 0), ("RMSE_LRR_m", 2), ("MAE_LRR_m", 2), ("bias_LRR_m", 2), ("RMSE_KF_m", 2), ("MAE_KF_m", 2), ("bias_KF_m", 2), ("pct_obs_dalam_selang_KF", 1)],
+        &[("tahun_uji", 0), ("jumlah_transek", 0), ("RMSE_LRR_m", 2), ("MAE_LRR_m", 2), ("MedAE_LRR_m", 2), ("bias_LRR_m", 2), ("RMSE_KF_m", 2), ("MAE_KF_m", 2), ("MedAE_KF_m", 2), ("bias_KF_m", 2), ("pct_obs_dalam_selang_KF", 1)],
     );
-    let metric = |v: &[f64]| -> (f64, f64, f64) {
+    let metric = |v: &[f64]| -> (f64, f64, f64, f64) {
         let n = v.len().max(1) as f64;
-        ((v.iter().map(|x| x * x).sum::<f64>() / n).sqrt(), v.iter().map(|x| x.abs()).sum::<f64>() / n, v.iter().sum::<f64>() / n)
+        let mut a: Vec<f64> = v.iter().map(|x| x.abs()).collect();
+        a.sort_by(|x, y| x.partial_cmp(y).unwrap());
+        let med = if a.is_empty() { f64::NAN } else { a[a.len() / 2] };
+        ((v.iter().map(|x| x * x).sum::<f64>() / n).sqrt(), v.iter().map(|x| x.abs()).sum::<f64>() / n, med, v.iter().sum::<f64>() / n)
     };
     let mut years: Vec<i32> = res.keys().cloned().collect();
     years.sort();
     let (mut al, mut ak, mut ai, mut an) = (Vec::new(), Vec::new(), 0usize, 0usize);
     for y in &years {
         let (l, k) = &res[y];
-        let (a, b, c) = metric(l);
-        let (d, e, f) = metric(k);
+        let (a, b, m1, c) = metric(l);
+        let (d, e, m2, f) = metric(k);
         let (i, n) = inside[y];
-        t9.push(vec![(*y as i64).into(), l.len().into(), a.into(), b.into(), c.into(), d.into(), e.into(), f.into(), (100.0 * i as f64 / n.max(1) as f64).into()]);
+        t9.push(vec![(*y as i64).into(), l.len().into(), a.into(), b.into(), m1.into(), c.into(), d.into(), e.into(), m2.into(), f.into(), (100.0 * i as f64 / n.max(1) as f64).into()]);
         al.extend(l);
         ak.extend(k);
         ai += i;
         an += n;
     }
     if !years.is_empty() {
-        let (a, b, c) = metric(&al);
-        let (d, e, f) = metric(&ak);
-        t9.push(vec!["semua".into(), al.len().into(), a.into(), b.into(), c.into(), d.into(), e.into(), f.into(), (100.0 * ai as f64 / an.max(1) as f64).into()]);
+        let (a, b, m1, c) = metric(&al);
+        let (d, e, m2, f) = metric(&ak);
+        t9.push(vec!["semua".into(), al.len().into(), a.into(), b.into(), m1.into(), c.into(), d.into(), e.into(), m2.into(), f.into(), (100.0 * ai as f64 / an.max(1) as f64).into()]);
     }
+    t9.notes.push("MedAE = median |selisih| (tahan pencilan: dermaga, muara, tambak). RMSE peka terhadap pencilan; lihat tabel 09a per transek.".into());
     t9.notes.push("Selisih = observasi − prediksi (m, positif = garis pantai sebenarnya lebih ke laut dari prediksi).".into());
     t9.notes.push(format!("KF = filter Kalman (laju awal LRR data latih, q = {}); selang KF = ±{}% dengan varians prediksi + UNCY².", cfg.kalman_q, cfg.confidence_pct));
 
@@ -737,7 +791,7 @@ pub fn run(p: &Project) -> anyhow::Result<Vec<Table>> {
     let mut change: Vec<Vec<f64>> = vec![Vec::new(); fy.len()];
     for (ti, t) in transects.iter().enumerate() {
         let o = obs_of(t, None);
-        if o.len() < cfg.min_shorelines {
+        if t.crossing || o.len() < cfg.min_shorelines {
             continue;
         }
         let Some(kf) = kalman_fit(&o, cfg.kalman_q, conf) else { continue };
@@ -819,11 +873,28 @@ pub fn run(p: &Project) -> anyhow::Result<Vec<Table>> {
     log.info(&format!("DSAS-app: {} baseline, {} transek, {} dengan LRR", baselines.len(), transects.len(), lrr.len()));
     log.source("dsas", "Lapisan siap DSAS/QGIS (baseline, transek, titik potong, prediksi)", &dir.display().to_string());
     p.save_log(&log)?;
-    let tables = vec![t7, t7a, t8, t8a, t8b, t9, t9a, t10, t10a];
+    let tables = vec![t7, t7a, t8, t8a, t8b, t8c, t9, t9a, t10, t10a];
     for t in &tables {
         p.save_table(t)?;
     }
     Ok(tables)
+}
+
+/// Garis pantai acuan baseline: tahun yang diminta, atau yang segmennya paling sedikit
+/// di antara garis dengan panjang ≥ 90 % median (utuh tetapi tidak ikut mengelilingi tambak).
+pub fn reference_index(s: &[Shoreline], year: Option<i32>) -> usize {
+    if let Some(y) = year {
+        if let Some(i) = s.iter().position(|x| x.year == y) {
+            return i;
+        }
+    }
+    let mut lens: Vec<f64> = s.iter().map(|x| x.length_m()).collect();
+    lens.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let med = lens[lens.len() / 2];
+    (0..s.len())
+        .filter(|&i| s[i].length_m() >= 0.9 * med)
+        .min_by(|&a, &b| s[a].lines.len().cmp(&s[b].lines.len()).then(s[a].length_m().partial_cmp(&s[b].length_m()).unwrap()))
+        .unwrap_or(0)
 }
 
 fn dir_hint(side: &str, n: [f64; 2]) -> i32 {

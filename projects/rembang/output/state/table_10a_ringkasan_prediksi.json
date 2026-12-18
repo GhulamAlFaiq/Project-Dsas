@@ -1,0 +1,53 @@
+{
+  "name": "10a_ringkasan_prediksi",
+  "title": "Ringkasan prediksi garis pantai",
+  "columns": [
+    "tahun",
+    "jumlah_transek",
+    "perubahan_rata_m",
+    "perubahan_min_m",
+    "perubahan_maks_m",
+    "pct_mundur",
+    "luas_abrasi_ha",
+    "luas_akresi_ha",
+    "sd_rata_m"
+  ],
+  "decimals": [
+    0,
+    0,
+    2,
+    2,
+    2,
+    1,
+    2,
+    2,
+    2
+  ],
+  "rows": [
+    [
+      2036,
+      1222,
+      8.791418255812031,
+      -84.71017396961776,
+      351.204612165605,
+      63.91162029459902,
+      58.41870442904377,
+      112.13426997205497,
+      25.65038867178236
+    ],
+    [
+      2046,
+      1222,
+      20.92117091221285,
+      -242.5138559763042,
+      666.4787482436917,
+      62.35679214402619,
+      108.82457266909964,
+      236.65292694272026,
+      53.60849127614223
+    ]
+  ],
+  "notes": [
+    "Perubahan relatif terhadap garis pantai 2026 yang teramati di transek yang sama. Luas ≈ Σ perubahan × jarak antartransek (50 m)."
+  ]
+}

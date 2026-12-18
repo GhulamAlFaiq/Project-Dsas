@@ -1,0 +1,89 @@
+{
+  "name": "09_hindcast",
+  "title": "Uji hindcast: model dilatih 2017–2023, diuji terhadap garis pantai 2024–2026",
+  "columns": [
+    "tahun_uji",
+    "jumlah_transek",
+    "RMSE_LRR_m",
+    "MAE_LRR_m",
+    "MedAE_LRR_m",
+    "bias_LRR_m",
+    "RMSE_KF_m",
+    "MAE_KF_m",
+    "MedAE_KF_m",
+    "bias_KF_m",
+    "pct_obs_dalam_selang_KF"
+  ],
+  "decimals": [
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    1
+  ],
+  "rows": [
+    [
+      2024,
+      1215,
+      17.61673883767186,
+      9.866177180692336,
+      4.6652875173930966,
+      3.808142594684107,
+      17.412674700667814,
+      9.744926046114635,
+      4.6295145799243755,
+      3.560889017744754,
+      92.75720164609054
+    ],
+    [
+      2025,
+      1239,
+      24.6728598651492,
+      13.618746604444091,
+      6.518236609108072,
+      -9.020790928180746,
+      24.935097288672115,
+      13.800712374224235,
+      6.639934091950238,
+      -9.396255720824765,
+      88.70056497175142
+    ],
+    [
+      2026,
+      1222,
+      27.79512020551333,
+      14.735825968938704,
+      6.447713347598551,
+      2.9032488415754756,
+      27.525555572900977,
+      14.574687980456773,
+      6.329990303242141,
+      2.4155510167055976,
+      89.11620294599018
+    ],
+    [
+      "semua",
+      3676,
+      23.76088522407624,
+      12.74978554175478,
+      5.836010033640719,
+      -0.8166748158513453,
+      23.69903839569993,
+      12.717474561972592,
+      5.819120193788024,
+      -1.187072181481979,
+      90.17954298150163
+    ]
+  ],
+  "notes": [
+    "MedAE = median |selisih| (tahan pencilan: dermaga, muara, tambak). RMSE peka terhadap pencilan; lihat tabel 09a per transek.",
+    "Selisih = observasi − prediksi (m, positif = garis pantai sebenarnya lebih ke laut dari prediksi).",
+    "KF = filter Kalman (laju awal LRR data latih, q = 0.5); selang KF = ±95% dengan varians prediksi + UNCY²."
+  ]
+}

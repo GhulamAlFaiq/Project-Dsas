@@ -166,6 +166,15 @@ pub fn sea_mask(water: &[bool], valid: &[bool], w: usize, h: usize, cfg: &Analys
     for i in 0..sea.len() {
         sea[i] = keep != 0 && lab2[i] == keep;
     }
+    // penutupan: tonjolan darat sempit (dermaga, jeti) dijadikan laut, hanya di piksel yang valid
+    if cfg.close_radius_px > 0 {
+        let c = erode(&dilate(&sea, w, h, cfg.close_radius_px), w, h, cfg.close_radius_px);
+        for i in 0..sea.len() {
+            if c[i] && valid[i] {
+                sea[i] = true;
+            }
+        }
+    }
     // isi pulau kecil / lubang kecil (termasuk awan kecil) yang dikelilingi laut
     let notsea: Vec<bool> = sea.iter().map(|v| !v).collect();
     let (lab3, sizes3) = label(&notsea, w, h);
@@ -184,7 +193,6 @@ pub fn sea_mask(water: &[bool], valid: &[bool], w: usize, h: usize, cfg: &Analys
             sea[i] = true;
         }
     }
-    let _ = valid;
     sea
 }
 
@@ -379,6 +387,7 @@ pub fn extract(ndwi: &[f32], mask: &[u8], g: &Grid, thr: f32, cfg: &AnalysisConf
     let lines = contour(&f, w, h, thr)
         .into_iter()
         .map(|l| l.iter().map(|p| g.xy(p[0], p[1])).collect::<Vec<_>>())
+        .filter(|l| !(cfg.drop_closed_loops && l.len() > 2 && l.first() == l.last()))
         .map(|l| simplify(&l, 0.5))
         .filter(|l| polyline_len(l) >= cfg.min_line_m)
         .collect();
@@ -415,6 +424,9 @@ pub fn run(p: &Project) -> anyhow::Result<Table> {
     log.param("garis.laut", format!("komponen air terhubung ({}) setelah bukaan r={} px; pulau < {} px diisi", cfg.sea_side, cfg.open_radius_px, cfg.min_island_px));
     log.param("garis.metode", "kontur NDWI pada ambang Otsu (marching squares subpiksel), Douglas-Peucker 0,5 m");
     log.param("garis.panjang_min_m", cfg.min_line_m);
+    log.param("garis.penutupan_r_px", cfg.close_radius_px);
+    log.param("garis.buang_garis_tertutup", cfg.drop_closed_loops);
+    log.param("garis.jalur_awan_scl_px", cfg.cloud_strip_px);
     log.param(
         "garis.ketidakpastian",
         format!("sqrt(piksel {}² + koregistrasi {}² + (|Δpasut|/tanβ)²), tanβ = {}", cfg.pixel_uncertainty_m, cfg.coreg_uncertainty_m, if cfg.beach_slope > 0.0 { cfg.beach_slope.to_string() } else { "tidak dipakai".into() }),

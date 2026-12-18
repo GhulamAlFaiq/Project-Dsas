@@ -29,7 +29,11 @@ Atau per langkah: `select`, `water`, `shoreline`, `dsas`, `export`.
 ## Aturan yang dipakai
 
 **Pemilihan citra per tahun (`select`).** Dari citra yang lolos sortir awan AOI,
-dipilih yang |pasut − rata-rata tahunan| paling kecil. Citra lain yang selisihnya
+pertama diambil yang jatuh di bulan pilihan `prefer_months` (bawaan Juni–November,
+kemarau/musim timur). Tujuannya agar musim setiap tahun sama. Alasannya: citra Maret 2026
+(musim hujan) menggeser garis pantai 100–200 m ke laut di bagian barat, kemungkinan karena
+air dekat pantai yang keruh terbaca sebagai darat. Kalau suatu tahun tidak punya kandidat
+di bulan itu, dipakai semua bulan. Lalu dipilih yang |pasut − rata-rata tahunan| paling kecil. Citra lain yang selisihnya
 masih dalam `tide_tolerance_m` (bawaan 0,05 m) dari yang terbaik ikut dipertimbangkan,
 lalu dipilih yang awannya paling sedikit. Alasan tiap tahun ditulis di tabel 05a.
 Tabel itu juga mencatat apakah citra memenuhi opsi ketat awan < 5 %.
@@ -39,21 +43,32 @@ Tabel itu juga mencatat apakah citra memenuhi opsi ketat awan < 5 %.
    Rembang). Komponen ini diambil setelah bukaan morfologi radius `open_radius_px` (1 piksel),
    sehingga tambak dan kolam yang hanya tersambung lewat kanal selebar ≤ 2 piksel tidak ikut
    dihitung sebagai laut.
-2. Daratan atau awan kecil di tengah laut (< `min_island_px` = 50 piksel ≈ 0,5 ha) dianggap laut.
-3. Garis pantai = kontur NDWI pada nilai ambang Otsu (marching squares). Posisinya
+2. Penutupan morfologi radius `close_radius_px` (2 piksel) menghapus tonjolan darat sempit
+   seperti dermaga dan jeti (lebar ≤ 40 m). Garis tertutup (pulau lepas pantai, tambak yang
+   terkurung) dibuang (`drop_closed_loops`).
+3. SCL Sen2Cor sering menandai jalur buih/pasir terang di garis pantai sebagai awan (kelas 8).
+   Pada citra 2017-10-01, jalur selebar ±4 piksel itu memutus hampir seluruh garis pantai timur.
+   Karena itu, "awan" yang lebarnya ≤ 2×`cloud_strip_px` (6 piksel) diklasifikasi ulang dengan
+   ambang Otsu. Hanya gumpalan awan yang lebih besar yang tetap memutus garis.
+4. Daratan atau awan kecil di tengah laut (< `min_island_px` = 50 piksel ≈ 0,5 ha) dianggap laut.
+5. Garis pantai = kontur NDWI pada nilai ambang Otsu (marching squares). Posisinya
    subpiksel karena diinterpolasi dari nilai NDWI asli. Garis diputus di awan/nodata,
    disederhanakan dengan Douglas–Peucker 0,5 m, dan segmen < `min_line_m` (300 m) dibuang.
-4. Ketidakpastian per garis (kolom `UNCY`) = √(piksel² + koregistrasi² + (|Δpasut| / tan β)²).
+6. Ketidakpastian per garis (kolom `UNCY`) = √(piksel² + koregistrasi² + (|Δpasut| / tan β)²).
    Bawaannya piksel 10 m dan koregistrasi 5 m. Suku pasut hanya dipakai bila `beach_slope`
    diisi, karena kemiringan pantai Rembang belum diukur.
-5. `garis_pantai_semua.shp` (UTM 49S, EPSG 32749) bisa langsung dipakai DSAS. Kolomnya:
+7. `garis_pantai_semua.shp` (UTM 49S, EPSG 32749) bisa langsung dipakai DSAS. Kolomnya:
    `DATE_` (MM/DD/YYYY), `UNCY` (m), `TAHUN`, `ID_CITRA`, `PASUT_M`, `SLSH_MSL`.
 
-**Baseline dan transek (`dsas`).** Acuan baseline adalah garis pantai yang paling panjang
-(paling sedikit terputus). Garis itu dihaluskan dengan rata-rata bergerak `baseline_smooth_m`
+**Baseline dan transek (`dsas`).** Acuan baseline adalah garis pantai dengan segmen paling
+sedikit di antara garis yang panjangnya ≥ 90 % median. Acuan bisa dipaksa dengan
+`baseline_reference_year`. Garis itu dihaluskan dengan rata-rata bergerak `baseline_smooth_m`
 (1000 m), lalu digeser `baseline_offset_m` (300 m) ke arah darat. Sisi laut ditentukan dari
 masker air citra acuan. Transek dibuat setiap `transect_spacing_m` (50 m), panjangnya
-`transect_length_m` (1500 m) ke arah laut. Perpotongan yang dipakai adalah yang paling ke laut
+`transect_length_m` (1500 m) ke arah laut. Arah transek dihaluskan lagi sepanjang
+`transect_smooth_m` (2500 m). Transek yang masih bersilangan dengan transek lain (biasanya
+di tanjung atau dermaga) ditandai `SILANG = ya` dan tidak dipakai di ringkasan, hindcast,
+maupun prediksi. Perpotongan yang dipakai adalah yang paling ke laut
 (`intersection = "seaward"`), sama dengan pilihan di DSAS.
 
 **Statistik (definisi DSAS v5).**

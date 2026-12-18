@@ -40,7 +40,7 @@ for s in shorelines:
     dr = ImageDraw.Draw(im)
     for line in s["lines"]:
         dr.line([to_px(g, *p) for p in line], fill=(255, 0, 0), width=2)
-    im.save(pv / f"garis_{s['year']}.png")
+    im.save(pv / f"garis_{s['year']}.jpg", quality=85)
 
 # semua tahun di atas citra acuan + transek berwarna LRR
 ref = max(shorelines, key=lambda s: sum(len(l) for l in s["lines"]))
@@ -69,5 +69,5 @@ if tr_path.exists():
 for i, s in enumerate(shorelines):
     for line in s["lines"]:
         dr.line([to_px(g, *p) for p in line], fill=COLORS[i % len(COLORS)], width=1)
-im.save(pv / "semua_tahun_transek.png")
+im.save(pv / "semua_tahun_transek.jpg", quality=85)
 print(f"pratinjau di {pv}")

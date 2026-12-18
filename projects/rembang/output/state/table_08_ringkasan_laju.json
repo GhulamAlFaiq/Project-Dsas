@@ -1,0 +1,81 @@
+{
+  "name": "08_ringkasan_laju",
+  "title": "Ringkasan statistik perubahan garis pantai (semua transek)",
+  "columns": [
+    "statistik",
+    "jumlah_transek",
+    "rata_rata",
+    "minimum",
+    "maksimum",
+    "simpangan_baku",
+    "pct_negatif_abrasi",
+    "pct_positif_akresi"
+  ],
+  "decimals": [
+    0,
+    0,
+    3,
+    3,
+    3,
+    3,
+    1,
+    1
+  ],
+  "rows": [
+    [
+      "SCE (m)",
+      1283,
+      43.85488784941252,
+      0.01897102147034957,
+      377.6454204276808,
+      55.17891790683563,
+      null,
+      null
+    ],
+    [
+      "NSM (m)",
+      1283,
+      10.833362736906684,
+      -166.5530539099433,
+      335.4886711091477,
+      51.61966986367939,
+      58.53468433359314,
+      41.46531566640686
+    ],
+    [
+      "EPR (m/th)",
+      1283,
+      1.1944669223073874,
+      -18.602144842215104,
+      37.47039580714678,
+      5.911288126171451,
+      58.53468433359314,
+      41.46531566640686
+    ],
+    [
+      "LRR (m/th)",
+      1283,
+      1.043168357197462,
+      -13.591929391366369,
+      32.657274874206934,
+      5.548718922049557,
+      62.04208885424786,
+      37.95791114575214
+    ],
+    [
+      "WLR (m/th)",
+      1283,
+      1.0431683571974621,
+      -13.59192939136637,
+      32.657274874206934,
+      5.548718922049557,
+      62.04208885424786,
+      37.95791114575214
+    ]
+  ],
+  "notes": [
+    "Total transek dibuat: 1434; bersilangan (dikeluarkan dari ringkasan, hindcast, prediksi): 151; dipakai dengan ≥ 3 garis pantai (LRR): 1283.",
+    "Semua garis pantai memiliki UNCY sama, sehingga WLR = LRR (bobot seragam).",
+    "LRR signifikan (95%): abrasi 344 transek, akresi 176 transek."
+  ]
+}

@@ -265,6 +265,8 @@ impl Default for WaterConfig {
 pub struct AnalysisConfig {
     /// Batas awan AOI yang diutamakan saat memilih citra per tahun (%); bila tidak ada, pakai batas langkah 3
     pub prefer_cloud_pct: f64,
+    /// Bulan yang diutamakan (musim sama tiap tahun; bawaan Jun–Nov = kemarau/musim timur Jawa). Kosong = semua bulan
+    pub prefer_months: Vec<u32>,
     /// Toleransi (m) selisih pasut terhadap rata-rata tahunan: di dalam toleransi, citra berawan lebih sedikit diutamakan
     pub tide_tolerance_m: f64,
     /// Arah laut dari darat: "north" | "south" | "east" | "west" | "auto" (komponen air terbesar)
@@ -274,6 +276,12 @@ pub struct AnalysisConfig {
     /// Jalur "awan" SCL yang lebih sempit dari 2×nilai ini (piksel) dianggap bukan awan
     /// (Sen2Cor sering menandai buih ombak/pasir terang di garis pantai sebagai awan)
     pub cloud_strip_px: usize,
+    /// Radius penutupan morfologi laut (piksel): menghapus tonjolan darat sempit (dermaga, jeti ≤ 2r piksel)
+    pub close_radius_px: usize,
+    /// Buang garis tertutup (pulau lepas pantai, tambak/kolam yang terkurung) dari garis pantai daratan utama
+    pub drop_closed_loops: bool,
+    /// Tahun garis pantai acuan baseline; kosong = otomatis (segmen paling sedikit, panjang ≥ 90 % median)
+    pub baseline_reference_year: Option<i32>,
     /// Pulau/daratan kecil di laut (< piksel ini) dianggap laut (kapal, bagan, derau)
     pub min_island_px: usize,
     /// Segmen garis pantai lebih pendek dari ini (m) dibuang
@@ -287,6 +295,8 @@ pub struct AnalysisConfig {
     pub baseline_offset_m: f64,
     /// Jendela penghalusan baseline (m)
     pub baseline_smooth_m: f64,
+    /// Jendela penghalusan arah transek (m); lebih besar = transek lebih sejajar, lebih jarang bersilangan
+    pub transect_smooth_m: f64,
     /// Jarak antartransek (m) dan panjang transek (m)
     pub transect_spacing_m: f64,
     pub transect_length_m: f64,
@@ -308,10 +318,14 @@ impl Default for AnalysisConfig {
     fn default() -> Self {
         Self {
             prefer_cloud_pct: 5.0,
+            prefer_months: vec![6, 7, 8, 9, 10, 11],
             tide_tolerance_m: 0.05,
             sea_side: "auto".into(),
             open_radius_px: 1,
             cloud_strip_px: 3,
+            close_radius_px: 2,
+            drop_closed_loops: true,
+            baseline_reference_year: None,
             min_island_px: 50,
             min_line_m: 300.0,
             pixel_uncertainty_m: 10.0,
@@ -319,6 +333,7 @@ impl Default for AnalysisConfig {
             beach_slope: 0.0,
             baseline_offset_m: 300.0,
             baseline_smooth_m: 1000.0,
+            transect_smooth_m: 2500.0,
             transect_spacing_m: 50.0,
             transect_length_m: 1500.0,
             intersection: "seaward".into(),

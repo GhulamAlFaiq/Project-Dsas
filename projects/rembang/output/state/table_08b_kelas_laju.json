@@ -1,0 +1,55 @@
+{
+  "name": "08b_kelas_laju",
+  "title": "Sebaran kelas laju LRR",
+  "columns": [
+    "kelas_LRR_m_th",
+    "jumlah_transek",
+    "persen",
+    "panjang_pantai_km"
+  ],
+  "decimals": [
+    0,
+    0,
+    1,
+    2
+  ],
+  "rows": [
+    [
+      "abrasi tinggi (< -2)",
+      178,
+      13.87373343725643,
+      8.9
+    ],
+    [
+      "abrasi sedang (-2..-1)",
+      227,
+      17.692907248636008,
+      11.35
+    ],
+    [
+      "abrasi rendah (-1..0)",
+      391,
+      30.475448168355417,
+      19.55
+    ],
+    [
+      "akresi rendah (0..1)",
+      177,
+      13.795791114575215,
+      8.85
+    ],
+    [
+      "akresi sedang (1..2)",
+      94,
+      7.326578332034295,
+      4.7
+    ],
+    [
+      "akresi tinggi (>= 2)",
+      216,
+      16.835541699142635,
+      10.8
+    ]
+  ],
+  "notes": []
+}
