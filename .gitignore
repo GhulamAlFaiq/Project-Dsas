@@ -1,0 +1,5 @@
+/target
+**/output/citra/
+**/output/state/tide_hourly.json
+node_modules/
+*.part

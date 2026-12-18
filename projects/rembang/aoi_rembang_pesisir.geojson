@@ -1,0 +1,16 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nama": "Pesisir Kabupaten Rembang (kotak kasar, GANTI dengan buffer garis pantai resmi)",
+        "catatan": "Kotak lon 111.20-111.70, lat -6.82 s.d. -6.55. Mencakup darat dan laut; persentase awan dihitung di seluruh kotak."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[111.20, -6.82], [111.70, -6.82], [111.70, -6.55], [111.20, -6.55], [111.20, -6.82]]]
+      }
+    }
+  ]
+}

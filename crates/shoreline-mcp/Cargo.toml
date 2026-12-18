@@ -1,0 +1,11 @@
+[package]
+name = "shoreline-mcp"
+version.workspace = true
+license.workspace = true
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+shoreline-core = { version = "0.1.0", path = "../shoreline-core" }

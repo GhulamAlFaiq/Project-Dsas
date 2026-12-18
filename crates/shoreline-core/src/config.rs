@@ -1,0 +1,243 @@
+//! Konfigurasi proyek (TOML). Semua yang spesifik lokasi ada di sini, sehingga
+//! aplikasi bisa dipakai untuk area dan stasiun lain.
+
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Config {
+    pub project: ProjectConfig,
+    pub aoi: AoiConfig,
+    pub tide: TideConfig,
+    pub imagery: ImageryConfig,
+    #[serde(default)]
+    pub water: WaterConfig,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ProjectConfig {
+    pub name: String,
+    pub start_year: i32,
+    pub end_year: i32,
+    /// Folder keluaran (tabel, log, citra). Relatif terhadap file konfigurasi.
+    pub output_dir: PathBuf,
+    /// Selisih zona waktu lokal untuk tampilan (jam), WIB = 7
+    #[serde(default = "default_tz")]
+    pub local_utc_offset_hours: i32,
+    #[serde(default = "default_tz_name")]
+    pub local_tz_name: String,
+}
+fn default_tz() -> i32 {
+    7
+}
+fn default_tz_name() -> String {
+    "WIB".into()
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AoiConfig {
+    /// File GeoJSON (Polygon/MultiPolygon, EPSG:4326). Jika kosong, pakai bbox.
+    pub geojson: Option<PathBuf>,
+    /// [min_lon, min_lat, max_lon, max_lat]
+    pub bbox: Option<[f64; 4]>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TideConfig {
+    pub provider: TideProviderConfig,
+    /// Nilai MSL yang tercantum di web/sumber resmi (m), sebagai pembanding.
+    pub reference_msl_web_m: Option<f64>,
+    /// Keterangan asal nilai MSL web (mis. "SRGI BIG, halaman RMBG, diakses 2026-12-18")
+    pub reference_msl_web_note: Option<String>,
+    /// Celah maksimum (jam) untuk interpolasi saat akuisisi
+    #[serde(default = "default_gap")]
+    pub max_interp_gap_hours: f64,
+    /// Cakupan minimum data per tahun (%) agar rata-rata tahunan dianggap sah
+    #[serde(default = "default_cov")]
+    pub min_year_coverage_pct: f64,
+}
+fn default_gap() -> f64 {
+    2.0
+}
+fn default_cov() -> f64 {
+    70.0
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "lowercase")]
+pub enum TideProviderConfig {
+    /// File ekspor (mis. dari SRGI BIG setelah user login, atau data resmi dari BIG)
+    File(FileTideConfig),
+    /// IOC Sea Level Station Monitoring Facility (observasi, publik)
+    Ioc(IocConfig),
+    /// UHSLC fast delivery hourly via ERDDAP (observasi, publik)
+    Uhslc(UhslcConfig),
+    /// Prediksi dari konstanta harmonik (dari model global, literatur, atau analisis)
+    Harmonic(HarmonicConfig),
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FileTideConfig {
+    /// Satu atau beberapa file CSV/TXT
+    pub paths: Vec<PathBuf>,
+    /// Nama/indeks kolom waktu (default: kolom pertama)
+    pub time_column: Option<String>,
+    /// Nama/indeks kolom tinggi (default: kolom kedua)
+    pub height_column: Option<String>,
+    /// Format waktu chrono, mis. "%Y-%m-%d %H:%M:%S". Kosong = deteksi otomatis.
+    pub time_format: Option<String>,
+    /// Zona waktu data di file (jam terhadap UTC). Data SRGI umumnya dicek dulu: UTC atau WIB.
+    pub utc_offset_hours: f64,
+    /// Satuan tinggi: "m", "cm", "mm"
+    #[serde(default = "default_unit")]
+    pub unit: String,
+    pub station: Option<String>,
+    pub datum: Option<String>,
+    /// "observasi" atau "prediksi"
+    pub kind: Option<String>,
+    /// Pemisah kolom; kosong = deteksi otomatis (, ; tab)
+    pub delimiter: Option<String>,
+}
+fn default_unit() -> String {
+    "m".into()
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct IocConfig {
+    /// Kode stasiun IOC (lihat ioc-sealevelmonitoring.org/list.php)
+    pub code: String,
+    /// Sensor yang dipakai (rad, prs, enc, flt, ...). Kosong = sensor pertama yang ada.
+    pub sensor: Option<String>,
+    #[serde(default = "default_ioc_url")]
+    pub base_url: String,
+    /// Lompatan (hari) per permintaan; layanan membatasi jumlah baris per permintaan.
+    #[serde(default = "default_chunk")]
+    pub chunk_days: u32,
+    /// Buang nilai di luar median ± k*MAD (pembersihan spike sederhana). 0 = nonaktif.
+    #[serde(default = "default_despike")]
+    pub despike_mad_k: f64,
+}
+fn default_ioc_url() -> String {
+    "https://www.ioc-sealevelmonitoring.org/service.php".into()
+}
+fn default_chunk() -> u32 {
+    7
+}
+fn default_despike() -> f64 {
+    6.0
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UhslcConfig {
+    /// ID stasiun UHSLC (angka)
+    pub uhslc_id: u32,
+    #[serde(default = "default_uhslc_url")]
+    pub erddap_url: String,
+    /// "global_hourly_fast" (fast delivery) atau "global_hourly_rqds" (research quality)
+    #[serde(default = "default_uhslc_ds")]
+    pub dataset: String,
+}
+fn default_uhslc_url() -> String {
+    "https://uhslc.soest.hawaii.edu/erddap/tabledap".into()
+}
+fn default_uhslc_ds() -> String {
+    "global_hourly_fast".into()
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HarmonicConfig {
+    /// JSON `HarmonicSet` (lihat docs/pasut.md)
+    pub constants_file: PathBuf,
+    pub step_minutes: Option<u32>,
+    pub station_name: Option<String>,
+    pub datum: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ImageryConfig {
+    pub catalog: CatalogConfig,
+    /// Batas awan di dalam AOI (%), mis. 10 atau 5
+    pub max_cloud_aoi_pct: f64,
+    /// Saring awal berdasarkan awan petak (eo:cloud_cover) sebelum membaca SCL (%)
+    #[serde(default = "default_prefilter")]
+    pub tile_cloud_prefilter_pct: f64,
+    /// Kelas SCL yang dihitung sebagai awan. Default: 3 (bayangan), 8, 9, 10 (cirrus)
+    #[serde(default = "default_cloud_classes")]
+    pub scl_cloud_classes: Vec<u8>,
+    /// Tingkat overview COG untuk SCL (0=20 m, 1=40 m, 2=80 m)
+    #[serde(default = "default_ov")]
+    pub scl_overview_level: usize,
+    /// Minimal bagian AOI yang berisi data (bukan nodata) agar citra dipakai (%)
+    #[serde(default = "default_min_valid")]
+    pub min_valid_aoi_pct: f64,
+}
+fn default_prefilter() -> f64 {
+    80.0
+}
+fn default_cloud_classes() -> Vec<u8> {
+    vec![3, 8, 9, 10]
+}
+fn default_ov() -> usize {
+    1
+}
+fn default_min_valid() -> f64 {
+    90.0
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum CatalogConfig {
+    /// STAC API (mis. Earth Search v1: https://earth-search.aws.element84.com/v1, koleksi sentinel-2-l2a)
+    StacApi { url: String, collection: String },
+    /// Membaca item STAC langsung dari bucket S3 publik sentinel-cogs (tanpa API)
+    S3Static {
+        #[serde(default = "default_bucket")]
+        bucket_url: String,
+        #[serde(default = "default_prefix")]
+        prefix: String,
+    },
+}
+fn default_bucket() -> String {
+    "https://sentinel-cogs.s3.us-west-2.amazonaws.com".into()
+}
+fn default_prefix() -> String {
+    "sentinel-s2-l2a-cogs".into()
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WaterConfig {
+    /// Band hijau dan NIR untuk NDWI (McFeeters): (G - NIR) / (G + NIR)
+    pub green_asset: String,
+    pub nir_asset: String,
+    /// Tingkat overview (0 = 10 m penuh)
+    pub overview_level: usize,
+}
+impl Default for WaterConfig {
+    fn default() -> Self {
+        Self { green_asset: "green".into(), nir_asset: "nir".into(), overview_level: 0 }
+    }
+}
+
+impl Config {
+    pub fn load(path: &Path) -> anyhow::Result<(Config, PathBuf)> {
+        let txt = std::fs::read_to_string(path).map_err(|e| anyhow::anyhow!("gagal membaca {}: {e}", path.display()))?;
+        let mut cfg: Config = toml::from_str(&txt)?;
+        let base = path.parent().map(|p| p.to_path_buf()).unwrap_or_default();
+        let fix = |p: &mut PathBuf| {
+            if p.is_relative() {
+                *p = base.join(&*p);
+            }
+        };
+        fix(&mut cfg.project.output_dir);
+        if let Some(g) = cfg.aoi.geojson.as_mut() {
+            fix(g);
+        }
+        match &mut cfg.tide.provider {
+            TideProviderConfig::File(f) => f.paths.iter_mut().for_each(fix),
+            TideProviderConfig::Harmonic(h) => fix(&mut h.constants_file),
+            _ => {}
+        }
+        anyhow::ensure!(cfg.project.start_year <= cfg.project.end_year, "start_year > end_year");
+        Ok((cfg, base))
+    }
+}
