@@ -3,6 +3,10 @@ aplikasi,versi shoreline-acq,0.1.0,
 sumber,katalog: Item STAC statis Sentinel-2 L2A COG (AWS Open Data: sentinel-cogs),https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs,2026-12-18 18:08:51
 sumber,"pasut: prediksi harmonik (EOT20 (DGFI-TUM, doi:10.17882/79489) di lon 111.548, lat -6.63276 (RMBG Rembang (SRGI BIG)))",konstanta_rembang.json,2026-12-18 18:23:36
 sumber,katalog: Item STAC statis Sentinel-2 L2A COG (AWS Open Data: sentinel-cogs),https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs,2026-12-18 18:25:18
+sumber,"pasut: Prediksi pasut SRGI BIG stasiun RMBG (tautan unduh Prediksi publik, datum MSL, UTC)",https://srgi.big.go.id/tides_data/prediksi/download/series,2026-12-18 19:51:15
+sumber,"pasut: prediksi harmonik (EOT20 (DGFI-TUM, doi:10.17882/79489) di lon 111.548, lat -6.63276 (RMBG Rembang (SRGI BIG)))",konstanta_rembang.json,2026-12-18 19:51:15
+sumber,"pasut: Prediksi pasut SRGI BIG stasiun RMBG (tautan unduh Prediksi publik, datum MSL, UTC)",https://srgi.big.go.id/tides_data/prediksi/download/series,2026-12-18 19:52:12
+sumber,"pasut: prediksi harmonik (EOT20 (DGFI-TUM, doi:10.17882/79489) di lon 111.548, lat -6.63276 (RMBG Rembang (SRGI BIG)))",konstanta_rembang.json,2026-12-18 19:52:13
 parameter,aoi,GeoJSON aoi_rembang_pesisir.geojson,
 parameter,aoi.bbox,"[111.2, -6.82, 111.7, -6.55]",
 parameter,banding.celah_interpolasi_maks_jam,2,
@@ -12,8 +16,11 @@ parameter,citra.kelas_awan_scl,"[3, 8, 9, 10]",
 parameter,citra.min_valid_aoi_pct,90,
 parameter,citra.overview_scl,1,
 parameter,citra.saring_awal_awan_petak_pct,80,
-parameter,pasut.konfigurasi,"{""type"":""harmonic"",""constants_file"":""konstanta_rembang.json"",""step_minutes"":null,""station_name"":""Rembang (prediksi harmonik)"",""datum"":null}",
-parameter,pasut.penyedia,harmonic,
+parameter,pasut.konfigurasi,"{""type"":""srgi_prediksi"",""station"":""rmbg"",""datum"":""MSL"",""base_url"":""https://srgi.big.go.id/tides_data/prediksi/download"",""chunk_days"":30,""delay_seconds"":3.0}",
+parameter,pasut.pembanding,"EOT20: {""type"":""harmonic"",""constants_file"":""konstanta_rembang.json"",""step_minutes"":null,""station_name"":""RMBG (EOT20)"",""datum"":null}",
+parameter,pasut.penyedia,srgi_prediksi,
+parameter,pasut.srgi.jeda_detik,3,
+parameter,pasut.srgi.potongan_hari,30,
 parameter,proyek,Rembang_2017_2026,
 parameter,rata_tahunan.cakupan_min_pct,70,
 parameter,rentang_tahun,2017–2026,
@@ -29,3 +36,5 @@ catatan,,992 folder item ditemukan di bucket; membaca metadata STAC...,
 catatan,,Katalog: 714 item Sentinel-2 L2A (setelah buang duplikat),
 catatan,,512 item lolos saring awal awan petak ≤ 80%; menghitung awan di AOI dari SCL...,
 catatan,,Lolos sortir: 123 dari 714 (data SCL diunduh 390.1 MB),
+catatan,,Pasut: 87648 titik mentah -> 87648 titik jam-jaman (2017-01-01 00:00:00 UTC .. 2026-12-31 23:00:00 UTC),
+catatan,,Pasut: 87648 titik mentah -> 87648 titik jam-jaman (2017-01-01 00:00:00 UTC .. 2026-12-31 23:00:00 UTC),

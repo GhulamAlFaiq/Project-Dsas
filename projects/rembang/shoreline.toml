@@ -11,26 +11,41 @@ local_tz_name = "WIB"
 geojson = "aoi_rembang_pesisir.geojson"
 
 [tide]
+comparison_label = "EOT20"
 # Pembanding: nilai MSL yang tertera di halaman SRGI BIG stasiun RMBG (isi manual setelah dicek)
 # reference_msl_web_m = 0.0
 # reference_msl_web_note = "SRGI BIG RMBG, https://srgi.big.go.id/tides/rmbg, diakses YYYY-MM-DD"
 max_interp_gap_hours = 2.0
 min_year_coverage_pct = 70.0
 
-# Pilih SATU penyedia pasut. Lihat docs/pasut.md.
+# Pilih SATU penyedia pasut utama. Lihat docs/pasut.md.
+# Utama: prediksi SRGI BIG stasiun RMBG lewat tautan unduh "Prediksi" publik (tanpa login),
+# 30 hari per permintaan, jeda 3 detik, hasil di-cache di output/cache/srgi.
 [tide.provider]
+type = "srgi_prediksi"
+station = "rmbg"
+datum = "MSL"
+chunk_days = 30
+delay_seconds = 3.0
+
+# Pembanding: prediksi harmonik dari model EOT20 di titik RMBG
+[tide.comparison]
 type = "harmonic"
 constants_file = "konstanta_rembang.json"
-station_name = "Rembang (prediksi harmonik)"
+station_name = "RMBG (EOT20)"
 
-# --- Alternatif: file ekspor SRGI BIG (setelah login oleh user sendiri) ---
+# --- Cadangan: folder CSV prediksi SRGI yang diunduh manual dari tombol Prediksi ---
+# (semua *.csv di folder digabung; celah tanggal dilaporkan di tabel 01 dan log)
 # [tide.provider]
 # type = "file"
-# paths = ["data/srgi_rmbg_2023.csv"]
-# utc_offset_hours = 7      # CEK: apakah waktu di file WIB atau UTC
+# paths = ["data/srgi_prediksi"]
+# time_column = "timestamp_utc"
+# height_column = "predicted_height_m"
+# utc_offset_hours = 0
 # unit = "m"
 # station = "RMBG (SRGI BIG)"
-# kind = "observasi"
+# datum = "MSL"
+# kind = "prediksi"
 
 # --- Alternatif: IOC Sea Level Monitoring ---
 # [tide.provider]

@@ -19,6 +19,30 @@
       "description": "Item STAC statis Sentinel-2 L2A COG (AWS Open Data: sentinel-cogs)",
       "location": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs",
       "accessed_utc": "2026-12-18T18:25:18.046407237Z"
+    },
+    {
+      "step": "pasut",
+      "description": "Prediksi pasut SRGI BIG stasiun RMBG (tautan unduh Prediksi publik, datum MSL, UTC)",
+      "location": "https://srgi.big.go.id/tides_data/prediksi/download/series",
+      "accessed_utc": "2026-12-18T19:51:15.798216685Z"
+    },
+    {
+      "step": "pasut",
+      "description": "prediksi harmonik (EOT20 (DGFI-TUM, doi:10.17882/79489) di lon 111.548, lat -6.63276 (RMBG Rembang (SRGI BIG)))",
+      "location": "konstanta_rembang.json",
+      "accessed_utc": "2026-12-18T19:51:15.999915892Z"
+    },
+    {
+      "step": "pasut",
+      "description": "Prediksi pasut SRGI BIG stasiun RMBG (tautan unduh Prediksi publik, datum MSL, UTC)",
+      "location": "https://srgi.big.go.id/tides_data/prediksi/download/series",
+      "accessed_utc": "2026-12-18T19:52:12.975660257Z"
+    },
+    {
+      "step": "pasut",
+      "description": "prediksi harmonik (EOT20 (DGFI-TUM, doi:10.17882/79489) di lon 111.548, lat -6.63276 (RMBG Rembang (SRGI BIG)))",
+      "location": "konstanta_rembang.json",
+      "accessed_utc": "2026-12-18T19:52:13.173876589Z"
     }
   ],
   "parameters": [
@@ -117,6 +141,78 @@
     [
       "banding.celah_interpolasi_maks_jam",
       "2"
+    ],
+    [
+      "proyek",
+      "Rembang_2017_2026"
+    ],
+    [
+      "rentang_tahun",
+      "2017–2026"
+    ],
+    [
+      "zona_waktu_tampilan",
+      "WIB (UTC+7)"
+    ],
+    [
+      "pasut.penyedia",
+      "srgi_prediksi"
+    ],
+    [
+      "pasut.konfigurasi",
+      "{\"type\":\"srgi_prediksi\",\"station\":\"rmbg\",\"datum\":\"MSL\",\"base_url\":\"https://srgi.big.go.id/tides_data/prediksi/download\",\"chunk_days\":30,\"delay_seconds\":3.0}"
+    ],
+    [
+      "pasut.srgi.potongan_hari",
+      "30"
+    ],
+    [
+      "pasut.srgi.jeda_detik",
+      "3"
+    ],
+    [
+      "pasut.pembanding",
+      "EOT20: {\"type\":\"harmonic\",\"constants_file\":\"konstanta_rembang.json\",\"step_minutes\":null,\"station_name\":\"RMBG (EOT20)\",\"datum\":null}"
+    ],
+    [
+      "proyek",
+      "Rembang_2017_2026"
+    ],
+    [
+      "rentang_tahun",
+      "2017–2026"
+    ],
+    [
+      "zona_waktu_tampilan",
+      "WIB (UTC+7)"
+    ],
+    [
+      "pasut.penyedia",
+      "srgi_prediksi"
+    ],
+    [
+      "pasut.konfigurasi",
+      "{\"type\":\"srgi_prediksi\",\"station\":\"rmbg\",\"datum\":\"MSL\",\"base_url\":\"https://srgi.big.go.id/tides_data/prediksi/download\",\"chunk_days\":30,\"delay_seconds\":3.0}"
+    ],
+    [
+      "pasut.srgi.potongan_hari",
+      "30"
+    ],
+    [
+      "pasut.srgi.jeda_detik",
+      "3"
+    ],
+    [
+      "pasut.pembanding",
+      "EOT20: {\"type\":\"harmonic\",\"constants_file\":\"konstanta_rembang.json\",\"step_minutes\":null,\"station_name\":\"RMBG (EOT20)\",\"datum\":null}"
+    ],
+    [
+      "rata_tahunan.cakupan_min_pct",
+      "70"
+    ],
+    [
+      "banding.celah_interpolasi_maks_jam",
+      "2"
     ]
   ],
   "warnings": [],
@@ -131,6 +227,8 @@
     "992 folder item ditemukan di bucket; membaca metadata STAC...",
     "Katalog: 714 item Sentinel-2 L2A (setelah buang duplikat)",
     "512 item lolos saring awal awan petak ≤ 80%; menghitung awan di AOI dari SCL...",
-    "Lolos sortir: 123 dari 714 (data SCL diunduh 390.1 MB)"
+    "Lolos sortir: 123 dari 714 (data SCL diunduh 390.1 MB)",
+    "Pasut: 87648 titik mentah -> 87648 titik jam-jaman (2017-01-01 00:00:00 UTC .. 2026-12-31 23:00:00 UTC)",
+    "Pasut: 87648 titik mentah -> 87648 titik jam-jaman (2017-01-01 00:00:00 UTC .. 2026-12-31 23:00:00 UTC)"
   ]
 }
