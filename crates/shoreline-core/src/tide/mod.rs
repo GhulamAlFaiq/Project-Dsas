@@ -88,10 +88,10 @@ pub fn year_range(start_year: i32, end_year: i32) -> (DateTime<Utc>, DateTime<Ut
 }
 
 /// Ambil seri pasut sesuai konfigurasi penyedia.
-pub fn fetch(cfg: &TideConfig, start: DateTime<Utc>, end: DateTime<Utc>, log: &mut RunLog) -> anyhow::Result<TideSeries> {
+pub fn fetch(cfg: &TideConfig, start: DateTime<Utc>, end: DateTime<Utc>, cache_dir: Option<std::path::PathBuf>, log: &mut RunLog) -> anyhow::Result<TideSeries> {
     let mut s = match &cfg.provider {
         TideProviderConfig::File(f) => file::load(f, log)?,
-        TideProviderConfig::Ioc(c) => ioc::fetch(c, start, end, log)?,
+        TideProviderConfig::Ioc(c) => ioc::fetch_cached(c, start, end, cache_dir.map(|d| d.join("ioc")), log)?,
         TideProviderConfig::Uhslc(c) => uhslc::fetch(c, start, end, log)?,
         TideProviderConfig::Harmonic(c) => {
             let txt = std::fs::read_to_string(&c.constants_file)

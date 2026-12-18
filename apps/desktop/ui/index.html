@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>shoreline-acq</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>shoreline-acq <small>pengambilan data garis pantai</small></h1>
+  <div class="cfg">
+    <input id="cfg" placeholder="Path file konfigurasi .toml" spellcheck="false">
+    <button id="pick">Pilih…</button>
+    <button id="load">Muat</button>
+  </div>
+  <div id="info" class="muted">Belum ada proyek dimuat.</div>
+</header>
+
+<nav id="steps">
+  <button data-step="tide">1. Pasut</button>
+  <button data-step="annual">2. Rata-rata tahunan</button>
+  <button data-step="catalog">3. Katalog + awan AOI</button>
+  <button data-step="compare">4. Pasut saat akuisisi</button>
+  <button data-view="approve">Persetujuan</button>
+  <button data-step="water">5. NDWI + Otsu</button>
+  <button id="export">Ekspor CSV + Excel</button>
+</nav>
+
+<main>
+  <div id="status" class="muted"></div>
+  <section id="tableView"></section>
+  <section id="approveView" hidden>
+    <p>Centang citra yang disetujui untuk langkah 5. Kolom selisih = pasut saat akuisisi − rata-rata tahunan.</p>
+    <div class="bar">
+      <button id="selAll">Pilih semua</button>
+      <button id="selNone">Kosongkan</button>
+      <label>|selisih| ≤ <input id="maxDiff" type="number" step="0.05" value="0.20" style="width:5em"> m <button id="selDiff">Pilih</button></label>
+      <button id="saveApprove" class="primary">Simpan persetujuan</button>
+    </div>
+    <div id="approveTable"></div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

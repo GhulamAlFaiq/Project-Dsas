@@ -114,7 +114,7 @@ impl Project {
         };
         log.param("pasut.penyedia", provider_desc);
         log.param("pasut.konfigurasi", serde_json::to_string(&self.cfg.tide.provider)?);
-        let raw = tide::fetch(&self.cfg.tide, s, e, &mut log)?;
+        let raw = tide::fetch(&self.cfg.tide, s, e, Some(self.out.join("cache")), &mut log)?;
         anyhow::ensure!(!raw.points.is_empty(), "penyedia pasut tidak mengembalikan data untuk {}–{}", s.date_naive(), e.date_naive());
         let hourly = raw.to_hourly();
         log.info(&format!("Pasut: {} titik mentah -> {} titik jam-jaman ({} .. {})", raw.points.len(), hourly.points.len(), hourly.points.first().unwrap().time_utc, hourly.points.last().unwrap().time_utc));
@@ -458,12 +458,10 @@ pub fn annual_means(series: &TideSeries, y0: i32, y1: i32, min_cov: f64) -> Vec<
     for p in &series.points {
         by.entry(p.time_utc.year()).or_default().push(p.height_m);
     }
-    let now = Utc::now();
     (y0..=y1)
         .map(|y| {
             let v = by.remove(&y).unwrap_or_default();
             let (s, e) = tide::year_range(y, y);
-            let e = e.min(now.max(s));
             let expected = ((e - s).num_hours().max(0)) as usize;
             let n = v.len();
             let cov = if expected > 0 { 100.0 * n as f64 / expected as f64 } else { 0.0 };

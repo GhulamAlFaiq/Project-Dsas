@@ -91,25 +91,26 @@ pub fn search(cfg: &CatalogConfig, aoi: &Aoi, start_year: i32, end_year: i32, lo
     Ok(dedup(items))
 }
 
-/// Satu akuisisi bisa muncul dua kali (pemrosesan ulang). Simpan yang terbaru
-/// (baseline pemrosesan tertinggi, lalu id terbesar).
-pub fn dedup(mut items: Vec<Item>) -> Vec<Item> {
-    items.sort_by(|a, b| {
-        (a.tile.as_str(), a.datetime.timestamp() / 60)
-            .cmp(&(b.tile.as_str(), b.datetime.timestamp() / 60))
-            .then(a.processing_baseline.cmp(&b.processing_baseline))
-            .then(a.id.cmp(&b.id))
-    });
-    let mut out: Vec<Item> = Vec::new();
+/// Satu akuisisi bisa muncul lebih dari sekali (pemrosesan ulang: _0, _1, ...;
+/// jam metadata bisa berbeda beberapa menit). Kunci: (petak, satelit, tanggal UTC).
+/// Dipilih: baseline pemrosesan tertinggi, lalu nodata terkecil, lalu id terbesar.
+pub fn dedup(items: Vec<Item>) -> Vec<Item> {
+    let mut best: BTreeMap<(String, String, chrono::NaiveDate), Item> = BTreeMap::new();
     for it in items {
-        if let Some(last) = out.last_mut() {
-            if last.tile == it.tile && (last.datetime - it.datetime).num_seconds().abs() < 120 {
-                *last = it;
-                continue;
+        let key = (it.tile.clone(), it.platform.to_lowercase(), it.datetime.date_naive());
+        let better = match best.get(&key) {
+            None => true,
+            Some(cur) => {
+                let pb = |x: &Item| x.processing_baseline.clone().unwrap_or_default();
+                let nd = |x: &Item| x.nodata_pct.unwrap_or(100.0);
+                (pb(&it), -nd(&it), it.id.clone()).partial_cmp(&(pb(cur), -nd(cur), cur.id.clone())) == Some(std::cmp::Ordering::Greater)
             }
+        };
+        if better {
+            best.insert(key, it);
         }
-        out.push(it);
     }
+    let mut out: Vec<Item> = best.into_values().collect();
     out.sort_by_key(|i| (i.datetime, i.tile.clone()));
     out
 }

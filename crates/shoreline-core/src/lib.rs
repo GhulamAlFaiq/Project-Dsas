@@ -12,3 +12,4 @@ pub mod stac;
 pub mod table;
 pub mod tide;
 pub mod water;
+pub use anyhow::Error as AnyError;

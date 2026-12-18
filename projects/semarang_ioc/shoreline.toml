@@ -1,0 +1,25 @@
+# Pembanding: observasi IOC stasiun Semarang (sema), 129 km barat Rembang.
+# PERHATIAN: Semarang mengalami penurunan tanah kuat; rata-rata tahunannya memuat tren tersebut.
+[project]
+name = "Semarang_IOC_2017_2026"
+start_year = 2017
+end_year = 2026
+output_dir = "output"
+
+[aoi]
+bbox = [110.35, -6.98, 110.50, -6.90]
+
+[tide]
+max_interp_gap_hours = 2.0
+min_year_coverage_pct = 70.0
+
+[tide.provider]
+type = "ioc"
+code = "sema"
+sensor = "rad"
+chunk_days = 7
+
+[imagery]
+max_cloud_aoi_pct = 10.0
+[imagery.catalog]
+type = "s3_static"

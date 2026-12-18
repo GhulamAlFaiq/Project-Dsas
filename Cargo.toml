@@ -1,6 +1,8 @@
 [workspace]
 resolver = "2"
-members = ["crates/shoreline-core", "crates/shoreline-cli", "crates/shoreline-mcp"]
+members = ["crates/shoreline-core", "crates/shoreline-cli", "crates/shoreline-mcp", "apps/desktop/src-tauri"]
+# aplikasi desktop butuh WebView2 (Windows) / webkit2gtk (Linux); tidak dibangun secara default
+default-members = ["crates/shoreline-core", "crates/shoreline-cli", "crates/shoreline-mcp"]
 
 [workspace.package]
 version = "0.1.0"

@@ -1,0 +1,55 @@
+# Sumber data pasut: riset dan keputusan
+
+Diperiksa 18 Desember 2026 untuk stasiun **RMBG – Rembang** (SRGI BIG, lat −6,63276, lon 111,548).
+
+## Ringkasan keputusan (Rembang, 2017–2026)
+
+| Kebutuhan | Sumber dipakai | Alasan |
+|---|---|---|
+| Seri jam-jaman 2017–2026 di Rembang | **Prediksi harmonik dari model EOT20** (DGFI-TUM, terbuka, CC-BY) di titik stasiun RMBG | Tidak ada observasi Rembang yang tersedia untuk 2017–2021 di mana pun (lihat di bawah). |
+| Peningkatan akurasi (disarankan) | **Analisis harmonik dari data observasi RMBG BIG 2023–2024** (diminta user ke BIG), lalu prediksi 2017–2026 | Konstanta lokal lebih akurat dari model global di perairan dangkal. |
+| Pembanding observasi (variasi muka laut nyata) | **IOC SLSMF Semarang (`sema`)**, observasi 1-menit 2017–2026 | Stasiun observasi publik terdekat (±129 km). Dipengaruhi penurunan tanah Semarang. |
+| Nilai MSL web | Diisi manual oleh user dari halaman SRGI (setelah login) | Nilai MSL tidak tampil di HTML publik; dimuat setelah "Cari Data". |
+
+## Temuan per sumber
+
+### SRGI BIG – halaman `srgi.big.go.id/tides/rmbg`
+- "Download Water Level Data: **Tidak tersedia**" untuk RMBG.
+- Prakiraan Pasang Surut: kategori *Non-Standard Request*, **harus login**, formulir tujuan penggunaan + persetujuan Syarat & Ketentuan; unduhan web maksimum **3 hari**, lebih dari itu harus menghubungi BIG (srgi@big.go.id / info@big.go.id).
+- Aplikasi **tidak** mengotomatiskan login atau formulir. User login sendiri, mengekspor file, lalu aplikasi membacanya (`tide.provider.type = "file"`).
+- Ketersediaan data observasi RMBG (dari endpoint publik ketersediaan data yang dipakai halaman itu sendiri, persentase harian rata-rata):
+
+  | Tahun | 2017–2021 | 2022 | 2023 | 2024 | 2025 | 2026 (s.d. Mei) |
+  |---|---|---|---|---|---|---|
+  | Ketersediaan | **0 %** | 11,7 % | 87,8 % | 95,5 % | 57,9 % | 53,2 % |
+
+  Artinya observasi RMBG baru ada sejak akhir 2022. Untuk 2017–2021 tidak ada observasi; prediksi wajib dipakai.
+
+### IOC Sea Level Station Monitoring Facility
+- Tidak ada stasiun Rembang. Terdekat: **Semarang `sema`** (129 km), **Surabaya `sura`** (146 km), Prigi (selatan Jawa, tidak relevan).
+- `sema`: sensor `rad`, `prs`, `pr2` (1 menit) tersedia kontinu 2017–2026. Sensor `bat` = tegangan baterai (bukan muka air) – aplikasi mengabaikannya.
+- Data mentah tanpa QC, datum = nol sensor. Aplikasi melakukan despike sederhana (median per jam + MAD).
+
+### UHSLC / PSMSL
+- Stasiun Indonesia di UHSLC fast delivery: Cilacap, Sibolga, Prigi, dll. Tidak ada di pantai utara Jawa Tengah dekat Rembang. Penyedia UHSLC tetap tersedia untuk area lain.
+
+### Model pasut global
+| Model | Akses | Status di aplikasi |
+|---|---|---|
+| **EOT20** (DGFI-TUM, 2021) | Terbuka tanpa login, SEANOE doi:10.17882/79489 (zip 2,3 GB; `ocean_tides` 1,2 GB) | **Dipakai.** `tools/eot20_point.py` mengekstrak konstanta di satu titik → JSON. |
+| FES2014/FES2022 (AVISO) | Perlu registrasi akun AVISO | Tidak dipakai (perlu daftar akun; user boleh mendaftar sendiri lalu ekspor konstanta ke JSON yang sama). |
+| TPXO9/10 (OSU) | Perlu registrasi | Tidak dipakai, alasan sama. |
+| GOT4.10c (NASA GSFC) | Publik | Belum dicek (host tidak diizinkan di sandbox). |
+
+### Konstanta EOT20 di RMBG (hasil `tools/eot20_point.py`)
+K1 43,9 cm; O1 18,9 cm; P1 13,1 cm; M2 7,7 cm; S2 2,8 cm → bilangan Formzahl F = (K1+O1)/(M2+S2) ≈ 6,0 → **tunggal (diurnal)**, sesuai karakter Laut Jawa bagian tengah.
+
+## Validasi prediktor Rust
+- Prediksi harmonik Rust (`shoreline-core::tide::harmonic`) dibandingkan dengan pyTMD 3.1.0 (konvensi koreksi nodal FES) untuk 17 konstituen EOT20, 300 jam: selisih maksimum **≤ 0,15 mm** per konstituen.
+- Uji sintetis analisis harmonik: konstanta yang diketahui diperoleh kembali dengan residu < 1e-6 m.
+- Validasi model EOT20 terhadap observasi IOC Semarang: lihat `projects/semarang_ioc/` dan laporan sesi.
+
+## Catatan untuk pertanyaan dosen (MSL per tahun)
+- Rata-rata tahunan dari **prediksi** murni ≈ Z0 (≈ 0 terhadap MSL model) setiap tahun; prediksi tidak memuat perubahan muka laut non-pasut (musim, ENSO, tren, penurunan tanah). Yang terlihat berubah antartahun hanyalah tunggang (range) akibat siklus nodal 18,61 tahun.
+- Rata-rata tahunan yang bermakna fisik butuh **observasi** (RMBG 2023–2025 dari BIG; atau pembanding IOC Semarang dengan catatan penurunan tanah).
+- Konstituen SA/SSA EOT20 memuat siklus musiman rata-rata (dari altimetri), tetapi bukan variasi antartahun.

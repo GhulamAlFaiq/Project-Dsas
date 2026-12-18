@@ -1,0 +1,112 @@
+{
+  "source": "EOT20 (DGFI-TUM, doi:10.17882/79489) di lon 111.548, lat -6.63276 (RMBG Rembang (SRGI BIG))",
+  "lat": -6.63276,
+  "lon": 111.548,
+  "z0_m": 0.0,
+  "constituents": [
+    {
+      "name": "2N2",
+      "amplitude_m": 0.00706,
+      "phase_deg": 251.033
+    },
+    {
+      "name": "J1",
+      "amplitude_m": 0.01752,
+      "phase_deg": 272.515
+    },
+    {
+      "name": "K1",
+      "amplitude_m": 0.43906,
+      "phase_deg": 224.176
+    },
+    {
+      "name": "K2",
+      "amplitude_m": 0.00661,
+      "phase_deg": 172.25
+    },
+    {
+      "name": "M2",
+      "amplitude_m": 0.07684,
+      "phase_deg": 319.148
+    },
+    {
+      "name": "M4",
+      "amplitude_m": 0.01213,
+      "phase_deg": 127.892
+    },
+    {
+      "name": "MF",
+      "amplitude_m": 0.01356,
+      "phase_deg": 27.113
+    },
+    {
+      "name": "MM",
+      "amplitude_m": 0.01043,
+      "phase_deg": 2.84
+    },
+    {
+      "name": "N2",
+      "amplitude_m": 0.0183,
+      "phase_deg": 280.785
+    },
+    {
+      "name": "O1",
+      "amplitude_m": 0.18874,
+      "phase_deg": 158.788
+    },
+    {
+      "name": "P1",
+      "amplitude_m": 0.1313,
+      "phase_deg": 224.929
+    },
+    {
+      "name": "Q1",
+      "amplitude_m": 0.02263,
+      "phase_deg": 132.83
+    },
+    {
+      "name": "S1",
+      "amplitude_m": 0.02088,
+      "phase_deg": 155.189
+    },
+    {
+      "name": "S2",
+      "amplitude_m": 0.02815,
+      "phase_deg": 220.532
+    },
+    {
+      "name": "SA",
+      "amplitude_m": 0.01563,
+      "phase_deg": 138.446
+    },
+    {
+      "name": "SSA",
+      "amplitude_m": 0.00473,
+      "phase_deg": 308.018
+    },
+    {
+      "name": "T2",
+      "amplitude_m": 0.00782,
+      "phase_deg": 228.285
+    }
+  ],
+  "notes": [
+    "2N2: bilinear",
+    "J1: bilinear",
+    "K1: bilinear",
+    "K2: bilinear",
+    "M2: bilinear",
+    "M4: bilinear",
+    "MF: bilinear",
+    "MM: bilinear",
+    "N2: bilinear",
+    "O1: bilinear",
+    "P1: bilinear",
+    "Q1: bilinear",
+    "S1: bilinear",
+    "S2: bilinear",
+    "SA: bilinear",
+    "SSA: bilinear",
+    "T2: bilinear"
+  ]
+}

@@ -68,7 +68,7 @@ struct Def {
 }
 
 const CONSTITUENTS: &[Def] = &[
-    Def { name: "SA", k: [0.0, 0.0, 1.0, 0.0, 0.0], extra: 0.0, nodal: Nodal::None },
+    Def { name: "SA", k: [0.0, 0.0, 1.0, 0.0, -1.0], extra: 0.0, nodal: Nodal::None },
     Def { name: "SSA", k: [0.0, 0.0, 2.0, 0.0, 0.0], extra: 0.0, nodal: Nodal::None },
     Def { name: "MM", k: [0.0, 1.0, 0.0, -1.0, 0.0], extra: 0.0, nodal: Nodal::Mm },
     Def { name: "MF", k: [0.0, 2.0, 0.0, 0.0, 0.0], extra: 0.0, nodal: Nodal::Mf },
@@ -77,7 +77,7 @@ const CONSTITUENTS: &[Def] = &[
     Def { name: "RHO1", k: [1.0, -3.0, 3.0, -1.0, 0.0], extra: 90.0, nodal: Nodal::O1 },
     Def { name: "O1", k: [1.0, -2.0, 1.0, 0.0, 0.0], extra: 90.0, nodal: Nodal::O1 },
     Def { name: "P1", k: [1.0, 0.0, -1.0, 0.0, 0.0], extra: 90.0, nodal: Nodal::None },
-    Def { name: "S1", k: [1.0, 0.0, 0.0, 0.0, 0.0], extra: 180.0, nodal: Nodal::None },
+    Def { name: "S1", k: [1.0, 0.0, 0.0, 0.0, 0.0], extra: 0.0, nodal: Nodal::None },
     Def { name: "K1", k: [1.0, 0.0, 1.0, 0.0, 0.0], extra: -90.0, nodal: Nodal::K1 },
     Def { name: "J1", k: [1.0, 1.0, 1.0, -1.0, 0.0], extra: -90.0, nodal: Nodal::J1 },
     Def { name: "OO1", k: [1.0, 2.0, 1.0, 0.0, 0.0], extra: -90.0, nodal: Nodal::Oo1 },
