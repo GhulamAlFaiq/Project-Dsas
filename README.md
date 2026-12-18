@@ -63,3 +63,10 @@ Lihat [docs/mcp.md](docs/mcp.md). Tools: `explain_workflow`, `show_config`, `run
 ## Keamanan dependensi
 `cargo audit` (RustSec) dan `cargo deny check` (lisensi, sumber, advisori) dijalankan;
 konfigurasi di `deny.toml`. Lihat [docs/keamanan.md](docs/keamanan.md).
+
+## Pengolahan final (langkah 5–9)
+
+`shoreline-acq final` menjalankan rangkaian select → NDWI+Otsu → garis pantai (shapefile siap DSAS)
+→ transek + NSM/EPR/LRR/WLR → hindcast → prediksi Kalman → ekspor Excel. Lihat
+[docs/pengolahan_final.md](docs/pengolahan_final.md) untuk metode dan
+[docs/hasil_rembang.md](docs/hasil_rembang.md) untuk hasil Rembang.
