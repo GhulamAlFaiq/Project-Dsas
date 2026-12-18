@@ -28,7 +28,7 @@ claude mcp add shoreline-acq -- /path/ke/Project-Dsas/target/release/shoreline-m
 |---|---|
 | `explain_workflow` | Penjelasan alur dan metode |
 | `show_config` | Isi konfigurasi + status langkah |
-| `run_step` | `tide`, `annual`, `catalog`, `compare`, `export` |
+| `run_step` | `tide`, `annual`, `catalog`, `compare`, `select` (menulis daftar persetujuan, hanya dengan izin user), `shoreline`, `dsas`, `export` |
 | `show_table` | Baca tabel tersimpan |
 | `approve_images` | Catat citra yang disetujui **user** (jangan dipanggil tanpa persetujuan eksplisit) |
 | `run_water` | NDWI + Otsu untuk citra yang disetujui |

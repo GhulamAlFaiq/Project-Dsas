@@ -70,3 +70,10 @@ konfigurasi di `deny.toml`. Lihat [docs/keamanan.md](docs/keamanan.md).
 → transek + NSM/EPR/LRR/WLR → hindcast → prediksi Kalman → ekspor Excel. Lihat
 [docs/pengolahan_final.md](docs/pengolahan_final.md) untuk metode dan
 [docs/hasil_rembang.md](docs/hasil_rembang.md) untuk hasil Rembang.
+
+### Windows
+
+CLI dan server MCP bisa dikompilasi silang dari Linux:
+`cargo build --release --target x86_64-pc-windows-gnu -p shoreline-acq -p shoreline-mcp`
+(butuh `gcc-mingw-w64-x86-64`). Hasil kompilasi ini **belum pernah dijalankan di Windows**.
+Aplikasi desktop Tauri sebaiknya dibangun langsung di Windows (`cargo tauri build`).
