@@ -1,0 +1,16 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nama": "AOI NDWI+Otsu Rembang (dari user, 18-12-2026)",
+        "catatan": "lon 111.2188-111.7354, lat -6.9267 s.d. -6.5917, WGS84. Ring asli tidak tertutup; aplikasi menutupnya otomatis."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[[111.218802452023013, -6.59166200974478], [111.218802452023013, -6.926683234349562], [111.735446904618669, -6.926683234349562], [111.735446904618669, -6.59166200974478]]]
+      }
+    }
+  ]
+}

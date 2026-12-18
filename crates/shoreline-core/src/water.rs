@@ -129,12 +129,16 @@ pub fn run(p: &Project) -> anyhow::Result<Table> {
     let approved = p.approved();
     anyhow::ensure!(!approved.is_empty(), "belum ada citra yang disetujui (jalankan `approve`)");
     let cands: Vec<Candidate> = p.load_state("candidates.json")?;
-    let aoi = Aoi::from_config(&p.cfg.aoi)?;
     let wc = &p.cfg.water;
+    let aoi = match &wc.aoi_geojson {
+        Some(g) => Aoi::from_config(&crate::config::AoiConfig { geojson: Some(g.clone()), bbox: None })?,
+        None => Aoi::from_config(&p.cfg.aoi)?,
+    };
     let mut log = p.load_log();
     log.param("air.indeks", format!("NDWI McFeeters = ({g} - {n}) / ({g} + {n})", g = wc.green_asset, n = wc.nir_asset));
     log.param("air.ambang", "Otsu, 256 kelas, NDWI ∈ [-1, 1], hanya piksel AOI bebas awan (SCL)");
     log.param("air.overview", wc.overview_level);
+    log.param("air.aoi", format!("{} bbox {:?}", aoi.description, aoi.bbox()));
     let img_dir = p.out.join("citra");
     std::fs::create_dir_all(&img_dir)?;
     let mut t = Table::new(

@@ -247,10 +247,13 @@ pub struct WaterConfig {
     pub nir_asset: String,
     /// Tingkat overview (0 = 10 m penuh)
     pub overview_level: usize,
+    /// AOI khusus NDWI+Otsu (GeoJSON). Kosong = pakai AOI utama ([aoi]).
+    #[serde(default)]
+    pub aoi_geojson: Option<PathBuf>,
 }
 impl Default for WaterConfig {
     fn default() -> Self {
-        Self { green_asset: "green".into(), nir_asset: "nir".into(), overview_level: 0 }
+        Self { green_asset: "green".into(), nir_asset: "nir".into(), overview_level: 0, aoi_geojson: None }
     }
 }
 
@@ -266,6 +269,9 @@ impl Config {
         };
         fix(&mut cfg.project.output_dir);
         if let Some(g) = cfg.aoi.geojson.as_mut() {
+            fix(g);
+        }
+        if let Some(g) = cfg.water.aoi_geojson.as_mut() {
             fix(g);
         }
         let mut provs: Vec<&mut TideProviderConfig> = vec![&mut cfg.tide.provider];

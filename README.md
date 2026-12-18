@@ -37,6 +37,7 @@ Lihat `projects/rembang/shoreline.toml`. Yang bisa diatur:
   - `ioc` – IOC Sea Level Monitoring (observasi publik).
   - `uhslc` – UHSLC hourly via ERDDAP (observasi publik).
   - `harmonic` – prediksi dari konstanta harmonik JSON (model global EOT20 via `tools/eot20_point.py`, hasil `analyse`, atau literatur).
+- **AOI khusus NDWI** (opsional): `[water] aoi_geojson = "..."`; kosong = pakai `[aoi]`. Langkah 3 tetap memakai `[aoi]`.
 - **Pembanding pasut** (opsional): `[tide.comparison]` dengan tipe penyedia yang sama, mis. EOT20 → tabel `01b_banding_pasut` dan kolom pembanding di tabel 02 dan 04.
 - **Katalog**: `stac_api` (Earth Search: `https://earth-search.aws.element84.com/v1`, koleksi `sentinel-2-l2a`) atau `s3_static` (membaca item STAC langsung dari bucket publik `sentinel-cogs` di AWS, tanpa API).
 

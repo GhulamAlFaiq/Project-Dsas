@@ -70,3 +70,5 @@ type = "s3_static"
 green_asset = "green"
 nir_asset = "nir"
 overview_level = 0
+# AOI khusus NDWI+Otsu (dari user). Langkah 3 (awan) masih memakai [aoi] di atas.
+aoi_geojson = "aoi_ndwi_rembang.geojson"

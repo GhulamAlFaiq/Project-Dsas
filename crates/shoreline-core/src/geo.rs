@@ -95,7 +95,15 @@ fn collect(v: &Value, out: &mut Vec<Polygon>) -> anyhow::Result<()> {
         }
         _ => {}
     }
-    out.retain(|p| !p.rings.is_empty() && p.rings[0].len() >= 3);
+    for p in out.iter_mut() {
+        for r in p.rings.iter_mut() {
+            if r.len() >= 3 && r.first() != r.last() {
+                let f = r[0];
+                r.push(f); // tutup ring yang tidak tertutup
+            }
+        }
+    }
+    out.retain(|p| !p.rings.is_empty() && p.rings[0].len() >= 4);
     Ok(())
 }
 
